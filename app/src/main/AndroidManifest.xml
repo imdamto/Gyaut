@@ -23,11 +23,7 @@
         </activity>
         <activity
             android:name=".question.Question_StudentActivity"
-            android:exported="false"
-            android:windowSoftInputMode="adjustResize" />
-        <activity
-            android:name=".question.Question_ProfessorActivity"
-            android:exported="false"
+            android:exported="true"
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".auth.LoginActivity"

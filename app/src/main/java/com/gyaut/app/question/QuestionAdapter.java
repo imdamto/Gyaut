@@ -101,17 +101,28 @@ public class QuestionAdapter extends
             holder.buttonLike.setVisibility(View.VISIBLE);
             holder.buttonAnswer.setText("답변 보기");
 
+            // 현재 로그인한 사용자와 질문 작성자의 UID 비교
             String uid = FirebaseAuth.getInstance().getUid();
+            boolean isMyQuestion = uid != null
+                    && uid.equals(question.authorUid);
 
+            // 로그인한 학생이 다른 사람의 질문에만 공감할 수 있도록 버튼 설정
+            holder.buttonLike.setEnabled(uid != null && !isMyQuestion);
+
+            // 현재 사용자가 이미 공감한 질문인지 확인
             boolean isLiked =
                     uid != null &&
                             question.likedUsers != null &&
                             question.likedUsers.contains(uid);
 
             // 공감 여부에 따라 버튼 이름 변경
-            holder.buttonLike.setText(
-                    isLiked ? "궁금해요 취소" : "나도 궁금해요");
-
+            // 본인 질문은 내 질문으로 표시하고 다른 질문은 공감 상태에 따라 문구 변경
+            if (isMyQuestion) {
+                holder.buttonLike.setText("내 질문");
+            } else {
+                holder.buttonLike.setText(
+                        isLiked ? "궁금해요 취소" : "나도 궁금해요");
+            }
             // 기존 공감 기능 연결
             holder.buttonLike.setOnClickListener(v -> {
                 if (listener != null) {

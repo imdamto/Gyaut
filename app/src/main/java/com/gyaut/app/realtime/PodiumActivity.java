@@ -4,12 +4,10 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.widget.Toast;
-
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;   // ← 추가
-
+import android.content.Intent;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.gyaut.app.common.FirestorePaths;
 import com.gyaut.app.common.IntentKeys;
@@ -20,6 +18,11 @@ import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.ListenerRegistration;
 import com.google.firebase.firestore.FieldValue;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import android.util.Log;
+import androidx.appcompat.app.AlertDialog;
+import com.google.firebase.firestore.DocumentReference;
+import com.gyaut.app.question.AnswerWriteActivity;
+import com.gyaut.app.question.Question;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -67,7 +70,46 @@ public class PodiumActivity extends AppCompatActivity {
         loadClassInfo();
 
         // 질문 목록 준비
-        adapter = new PodiumQuestionAdapter(questionList, question -> markAnswered(question));
+        adapter = new PodiumQuestionAdapter(
+                questionList,
+                question -> markAnswered(question),
+
+                // 더보기 메뉴에서 선택한 기능을 교탁 화면의 처리 메서드와 연결
+                new PodiumQuestionAdapter.OnQuestionActionListener() {
+
+                    @Override
+                    // 질문의 공개 상태 전환
+                    public void onHideClick(PodiumQuestion question) {
+                        toggleQuestionStatus(question);
+                    }
+
+                    @Override
+                    // 경고 부여 전 확인창 표시
+                    public void onWarningClick(PodiumQuestion question) {
+                        showWarningConfirmDialog(question);
+                    }
+
+                    @Override
+                    // 삭제 전 확인창 표시
+                    public void onDeleteClick(PodiumQuestion question) {
+                        showDeleteDialog(question);
+                    }
+
+                    @Override
+                    // 선택한 질문의 답변 작성 화면으로 이동
+                    public void onAnswerClick(PodiumQuestion question) {
+                        Intent intent = new Intent(
+                                PodiumActivity.this,
+                                AnswerWriteActivity.class);
+
+                        // 답변 작성에 필요한 과목 ID와 질문 ID 전달
+                        intent.putExtra("courseId", courseId);
+                        intent.putExtra("questionId", question.id);
+
+                        startActivity(intent);
+                    }
+                }
+        );
         binding.rvQuestions.setLayoutManager(new LinearLayoutManager(this));
         binding.rvQuestions.setAdapter(adapter);
 
@@ -78,7 +120,147 @@ public class PodiumActivity extends AppCompatActivity {
         binding.btnEndClass.setOnClickListener(v -> confirmEndClass());
 
     }
+    // 질문 작성자에게 경고 부여
+    private void giveWarning(PodiumQuestion question) {
+        // 질문 작성자의 UID로 경고 대상 확인
+        String studentUid = question.authorUid;
+        if (studentUid == null || studentUid.isEmpty()) {
+            Toast.makeText(this, "학생 정보를 찾을 수 없습니다.",
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+        // 해당 과목의 수강생 문서와 질문 문서 참조
+        DocumentReference userRef = db.collection("courses")
+                .document(courseId)
+                .collection("members")
+                .document(studentUid);
+        DocumentReference questionRef = db.collection("courses")
+                .document(courseId)
+                .collection("questions")
+                .document(question.id);
+        // 경고 횟수와 질문의 경고 여부를 하나의 트랜잭션으로 저장
+        db.runTransaction(transaction -> {
 
+            DocumentSnapshot snapshot = transaction.get(userRef);
+            DocumentSnapshot questionSnapshot = transaction.get(questionRef);
+
+            // 학생 또는 질문 문서가 없으면 경고 처리 중단
+            if (!snapshot.exists() || !questionSnapshot.exists()) {
+                throw new IllegalStateException("학생 또는 질문 정보가 없습니다.");
+            }
+
+            // 서버에 저장된 경고 여부를 확인하여 동일 질문의 중복 경고 방지
+            if (Boolean.TRUE.equals(questionSnapshot.getBoolean("warned"))) {
+                throw new IllegalStateException("이미 경고한 질문입니다.");
+            }
+
+            // 기존 경고 횟수를 읽고 최대 2회까지만 누적
+            Long count = snapshot.getLong("warningCount");
+
+            long currentCount = count != null ? count : 0;
+            long newCount = Math.min(currentCount + 1, 2);
+
+            // 학생의 경고 횟수와 해당 질문의 경고 완료 상태를 함께 갱신
+            transaction.update(userRef, "warningCount", newCount);
+            transaction.update(questionRef, "warned", true);
+
+            return newCount;
+        }).addOnSuccessListener(count -> {
+            Toast.makeText(this,
+                    "경고 " + count + "회 부여 완료",
+                    Toast.LENGTH_SHORT).show();
+
+        }).addOnFailureListener(e -> {
+
+            Toast.makeText(this,
+                    "경고 처리 실패: " + e.getMessage(),
+                    Toast.LENGTH_SHORT).show();
+
+        });
+    }
+    // 질문 삭제 여부를 교수에게 확인
+    private void showDeleteDialog(PodiumQuestion question){
+
+        new AlertDialog.Builder(this)
+                .setTitle("질문 삭제")
+                .setMessage("해당 질문을 삭제하시겠습니까?\n\n"
+                        + question.content)
+
+                .setNegativeButton("취소", (dialog, which) -> {
+                    dialog.dismiss();
+                })
+
+                .setPositiveButton("삭제", (dialog, which) -> {
+                    deleteQuestion(question.id);
+                })
+
+                .show();
+    }
+    // 선택한 질문 문서를 Firestore에서 삭제
+    private void deleteQuestion(String questionId) {
+
+        db.collection("courses")
+                .document(courseId)
+                .collection("questions")
+                .document(questionId)
+                .delete()
+
+                .addOnSuccessListener(unused -> {
+
+                    Toast.makeText(this,
+                            "질문이 삭제되었습니다.",
+                            Toast.LENGTH_SHORT).show();
+                })
+
+                .addOnFailureListener(e -> {
+
+                    Toast.makeText(this,
+                            "질문 삭제 실패",
+                            Toast.LENGTH_SHORT).show();
+
+                    Log.e("FirebaseTest", "삭제 실패", e);
+                });
+    }
+    // 현재 공개 상태에 따라 숨김 또는 공개로 전환
+    private void toggleQuestionStatus(PodiumQuestion question) {
+        String newStatus = "visible".equals(question.status)
+                ? "hidden" : "visible";
+
+        db.collection("courses")
+                .document(courseId)
+                .collection("questions")
+                .document(question.id)
+
+                .update("status", newStatus).addOnSuccessListener(unused ->
+                        Toast.makeText(this,
+                                "hidden".equals(newStatus)
+                                        ? "질문이 숨김 처리되었습니다."
+                                        : "질문이 다시 공개되었습니다.",
+                                Toast.LENGTH_SHORT).show())
+
+                .addOnFailureListener(e -> {
+
+                    Toast.makeText(this,
+                            "상태 변경 실패",
+                            Toast.LENGTH_SHORT).show();
+
+                    Log.e("FirebaseTest", "상태 변경 실패", e);
+                });
+    }
+    // 경고 대상 질문과 2회 누적 시 제한 내용을 안내하고 확인받기
+    private void showWarningConfirmDialog(PodiumQuestion question) {
+
+        new AlertDialog.Builder(this)
+                .setTitle("경고 부여")
+                .setMessage(
+                        "해당 질문을 작성한 학생에게 경고를 부여하시겠습니까?\n\n"
+                                + question.content
+                                + "\n\n경고가 2회 누적되면 질문 작성이 제한됩니다.")
+                .setNegativeButton("취소", null)
+                .setPositiveButton("경고",
+                        (dialog, which) -> giveWarning(question))
+                .show();
+    }
     // 과목명, 주차 불러오기
     private void loadClassInfo() {
         db.collection(FirestorePaths.COURSES).document(courseId).get()
@@ -132,18 +314,16 @@ public class PodiumActivity extends AppCompatActivity {
                     if (error != null || value == null) {
                         return;
                     }
-
                     questionList.clear();
+                    // 숨김 질문도 교수 화면에 포함하여 다시 공개할 수 있도록 함
                     for (DocumentSnapshot doc : value.getDocuments()) {
-                        // 숨긴 질문은 교탁에서도 안 보이게
-                        if (!"visible".equals(doc.getString("status"))) {
-                            continue;
-                        }
-
                         PodiumQuestion q = new PodiumQuestion();
                         q.id = doc.getId();
                         q.content = doc.getString("content");
-
+                        // 질문 관리에 필요한 작성자 UID, 공개 상태, 경고 여부 조회
+                        q.authorUid = doc.getString("authorUid");
+                        q.status = doc.getString("status");
+                        q.warned = Boolean.TRUE.equals(doc.getBoolean("warned"));
                         Long likes = doc.getLong("likeCount");
                         q.likeCount = likes != null ? likes : 0;
 

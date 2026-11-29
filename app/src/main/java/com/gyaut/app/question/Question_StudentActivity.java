@@ -27,8 +27,11 @@ import com.gyaut.app.common.IntentKeys;
 public class Question_StudentActivity extends AppCompatActivity {
     FirebaseFirestore db;
     RecyclerView recyclerQuestions;
-    String courseId = "gurWkCHnAtpHnFcaEjOu";
-    String sessionId = "test-session";
+    // 현재 과목 및 수업 정보
+    String courseId;
+    String sessionId;
+    Long week;
+    String topic = "";
     ArrayList<Question> questionList;
     QuestionAdapter adapter;
     ListenerRegistration listener;
@@ -40,16 +43,23 @@ public class Question_StudentActivity extends AppCompatActivity {
 
         // 질문 입력 화면 연결
         setContentView(R.layout.activity_question);
-        // 수업 화면에서 넘겨준 과목, 수업 아이디 받기 (임시 메뉴로 오면 위 기본값 그대로)
-        if (getIntent().getStringExtra(IntentKeys.COURSE_ID) != null) {
-            courseId = getIntent().getStringExtra(IntentKeys.COURSE_ID);
-            sessionId = getIntent().getStringExtra(IntentKeys.SESSION_ID);
-        }
         // 1. 화면의 입력창과 버튼 연결
         Button btnSubmit = findViewById(R.id.btnSubmit);
         // 2. Firebase 객체 생성
         FirebaseAuth auth = FirebaseAuth.getInstance();
         db = FirebaseFirestore.getInstance();
+        // 앞 화면에서 전달한 실제 과목 ID와 수업 ID 사용
+        courseId = getIntent().getStringExtra(IntentKeys.COURSE_ID);
+        sessionId = getIntent().getStringExtra(IntentKeys.SESSION_ID);
+        // 필수 수업 정보가 없으면 질문 화면 종료
+        if (courseId == null || sessionId == null) {
+            Toast.makeText(this, "수업 정보를 찾을 수 없습니다.",
+                    Toast.LENGTH_SHORT).show();
+            finish();
+            return;
+        }
+        // 현재 수업의 주차와 주제 조회
+        loadSessionInfo();
         // 로그인 전에는 버튼 비활성화
         btnSubmit.setEnabled(false);
 // 3. 기존 로그인 정보 사용
@@ -59,6 +69,7 @@ public class Question_StudentActivity extends AppCompatActivity {
         btnSubmit.setEnabled(isLoggedIn);
 
         if (isLoggedIn) {
+            // 질문 등록 전에 서버의 경고 횟수 확인
             btnSubmit.setOnClickListener(v -> checkWarningBeforeSubmit());
         } else {
             Toast.makeText(this, "로그인이 필요합니다.",
@@ -96,24 +107,55 @@ public class Question_StudentActivity extends AppCompatActivity {
         recyclerQuestions.setAdapter(adapter);
         loadQuestions();
         if (isLoggedIn) {
-            // 시연용 경고 확인 기록 초기화
-            getSharedPreferences("WarningPrefs", MODE_PRIVATE)
-                    .edit()
-                    .remove(courseId + "_" + auth.getUid())
-                    .apply();
-
+            // 수강생의 경고 횟수 변경을 실시간으로 감지
             listenWarningCount();
         }
     }
-    private void submitQuestion() {
+    // 현재 세션 문서에서 질문에 저장할 주차와 주제 불러오기
+    private void loadSessionInfo() {
 
+        db.collection("courses")
+                .document(courseId)
+                .collection("sessions")
+                .document(sessionId)
+                .get()
+                .addOnSuccessListener(document -> {
+                    if (document.exists()) {
+                        week = document.getLong("week");
+                        topic = document.getString("topic");
+
+                        // 주제가 없는 수업은 빈 문자열로 처리
+                        if (topic == null) {
+                            topic = "";
+                        }
+                    }
+                })
+                .addOnFailureListener(e ->
+                        Toast.makeText(this,
+                                "수업 정보 조회 실패",
+                                Toast.LENGTH_SHORT).show());
+    }
+    // 입력값 검증 후 현재 수업의 질문 등록
+    private void submitQuestion() {
+        // 수업 정보가 아직 확인되지 않았으면 등록 중단
+        if (week == null) {
+            Toast.makeText(this, "수업 정보를 확인할 수 없습니다.",
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
         EditText editQuestion = findViewById(R.id.editQuestion);
 
         FirebaseAuth auth = FirebaseAuth.getInstance();
 
         String content = editQuestion.getText()
                 .toString().trim();
-
+        // 공백을 제외한 질문 내용이 5글자 미만이면 등록 제한
+        if (content.replaceAll("[\\s\\p{Z}]", "").length() < 5) {
+            Toast.makeText(this,
+                    "질문을 최소 5글자 이상 입력해 주세요.",
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
         if (auth.getCurrentUser() == null) {
             Toast.makeText(this, "로그인이 필요합니다.",
                     Toast.LENGTH_SHORT).show();
@@ -126,10 +168,11 @@ public class Question_StudentActivity extends AppCompatActivity {
         question.put("content", content);
         question.put("createdAt", FieldValue.serverTimestamp());
         question.put("likeCount", 0);
+        // 질문을 현재 세션에 연결하고 공개 상태 및 수업 정보 저장
         question.put("sessionId", sessionId);
         question.put("status", "visible");
-        question.put("topic", "RecyclerView");
-        question.put("week", 10);
+        question.put("topic", topic);
+        question.put("week", week);
 
         db.collection("courses")
                 .document(courseId)
@@ -154,12 +197,14 @@ public class Question_StudentActivity extends AppCompatActivity {
                     Log.e("FirebaseTest", "질문 저장 실패", e);
                 });
     }
+    // 현재 수업의 공개 질문만 실시간으로 조회
     private void loadQuestions() {
 
         listener = db.collection("courses")
                 .document(courseId)
                 .collection("questions")
                 .whereEqualTo("status", "visible")
+                .whereEqualTo("sessionId", sessionId)
                 .addSnapshotListener((value, error) -> {
 
                     if (error != null) {
@@ -191,6 +236,7 @@ public class Question_StudentActivity extends AppCompatActivity {
                     adapter.notifyDataSetChanged();
                 });
     }
+    // 질문 공감 추가 또는 취소
     private void toggleLike(Question question) {
 
         String uid = FirebaseAuth.getInstance().getUid();
@@ -201,7 +247,13 @@ public class Question_StudentActivity extends AppCompatActivity {
                     Toast.LENGTH_SHORT).show();
             return;
         }
-
+        // 본인이 작성한 질문에는 공감할 수 없도록 처리
+        if (uid.equals(question.authorUid)) {
+            Toast.makeText(this,
+                    "자신의 질문에는 공감할 수 없습니다.",
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
         // 공감할 질문의 Firebase 문서
         DocumentReference questionRef = db
                 .collection("courses")
@@ -209,6 +261,7 @@ public class Question_StudentActivity extends AppCompatActivity {
                 .collection("questions")
                 .document(question.id);
 
+        // 공감 사용자 목록과 공감 수를 함께 갱신하여 동시 변경에 대응
         db.runTransaction(transaction -> {
 
             // 현재 Firebase에 저장된 질문 조회
@@ -269,19 +322,23 @@ public class Question_StudentActivity extends AppCompatActivity {
             Log.e("FirebaseTest", "공감 처리 실패", e);
         });
     }
+    // 과목과 사용자별로 첫 경고 확인 여부를 구분하는 키 생성
     private String getWarningKey() {
         return courseId + "_" + FirebaseAuth.getInstance().getUid();
     }
 
+    // 기기에 저장된 첫 경고 확인 여부 조회
     private boolean isWarningConfirmed() {
         return getSharedPreferences("WarningPrefs", MODE_PRIVATE)
                 .getBoolean(getWarningKey(), false);
     }
 
+    // 첫 경고 확인 여부를 SharedPreferences에 저장
     private void saveWarningConfirmed() {
         getSharedPreferences("WarningPrefs", MODE_PRIVATE)
                 .edit().putBoolean(getWarningKey(), true).apply();
     }
+    // 첫 번째 경고 안내창 표시
     private void showWarningDialog() {
 
         View view = getLayoutInflater()
@@ -302,6 +359,7 @@ public class Question_StudentActivity extends AppCompatActivity {
 
         dialog.show();
     }
+    // 현재 과목의 수강생 문서를 실시간으로 감시
     private void listenWarningCount() {
 
         String uid = FirebaseAuth.getInstance().getUid();
@@ -346,9 +404,11 @@ public class Question_StudentActivity extends AppCompatActivity {
                         }
                     }
 
+                    // 다음 경고 변경 감지를 위해 현재 횟수 기록
                     lastWarningCount = warningCount;
                 });
     }
+    // 질문 등록 직전 서버에서 최신 경고 횟수를 다시 확인
     private void checkWarningBeforeSubmit() {
 
         String uid = FirebaseAuth.getInstance().getUid();
@@ -393,6 +453,7 @@ public class Question_StudentActivity extends AppCompatActivity {
 
                 });
     }
+    // 경고 2회 누적에 따른 질문 작성 제한 안내
     private void showBlockedDialog() {
         View view = getLayoutInflater()
                 .inflate(R.layout.dialog_blocked, null);
@@ -409,6 +470,7 @@ public class Question_StudentActivity extends AppCompatActivity {
         dialog.show();
     }
     @Override
+    // 화면 종료 시 질문 및 경고 리스너 해제
     protected void onDestroy() {
         super.onDestroy();
 
