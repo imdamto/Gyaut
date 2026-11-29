@@ -8,7 +8,6 @@ import android.widget.Button;
 import com.google.firebase.auth.FirebaseAuth;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
-import android.view.View;
 import com.gyaut.app.R;
 
 import java.util.List;
@@ -29,8 +28,8 @@ public class QuestionAdapter extends
         this.isProfessor = isProfessor;
     }
     public interface OnQuestionClickListener {
-        void onDeleteClick(Question question);
-        void onHideClick(Question question);
+        default void onDeleteClick(Question question) {}
+        default void onHideClick(Question question) {}
         default void onLikeClick(Question question) {
         }
         default void onWarningClick(Question question) {
@@ -67,12 +66,8 @@ public class QuestionAdapter extends
 
         holder.textLikeCount.setText(
                 "나도 궁금해요" + question.likeCount + "명");
-
-        if ("visible".equals(question.status)) {
-            holder.textStatus.setText("공개");
-        } else {
-            holder.textStatus.setText("숨김");
-        }
+        boolean isVisible = "visible".equals(question.status);
+        holder.textStatus.setText(isVisible ? "공개" : "숨김");
 
         // 삭제 버튼 클릭
         if (isProfessor) {
@@ -80,24 +75,20 @@ public class QuestionAdapter extends
             holder.buttonWarning.setVisibility(View.VISIBLE);
             holder.buttonDelete.setVisibility(View.VISIBLE);
             // 질문 상태에 따라 버튼 이름 변경
-            if ("visible".equals(question.status)) {
-                holder.buttonHide.setText("숨김");
-            } else {
-                holder.buttonHide.setText("공개");
-            }
+            holder.buttonHide.setText(isVisible ? "숨김" : "공개");
 
-            holder.buttonWarning.setText("경고");
+            holder.buttonWarning.setText(
+                    question.warned ? "경고 완료" : "경고");
+
+            holder.buttonWarning.setEnabled(!question.warned);
             holder.buttonDelete.setText("삭제");
 
-            // 숨김 / 공개 버튼
-            holder.buttonHide.setOnClickListener(v -> {
-                listener.onHideClick(question);
-            });
-
-            // 기존 삭제 버튼
-            holder.buttonDelete.setOnClickListener(v -> {
-                listener.onDeleteClick(question);
-            });
+            holder.buttonHide.setOnClickListener(
+                    v -> listener.onHideClick(question));
+            holder.buttonDelete.setOnClickListener(
+                    v -> listener.onDeleteClick(question));
+            holder.buttonWarning.setOnClickListener(
+                    v -> listener.onWarningClick(question));
             holder.buttonAnswer.setText("답변 작성");
             holder.buttonLike.setVisibility(View.GONE);
         } else {
@@ -106,10 +97,8 @@ public class QuestionAdapter extends
             holder.buttonHide.setVisibility(View.GONE);
             holder.buttonWarning.setVisibility(View.GONE);
             holder.buttonDelete.setVisibility(View.GONE);
-
             // 학생용 버튼 표시
             holder.buttonLike.setVisibility(View.VISIBLE);
-
             holder.buttonAnswer.setText("답변 보기");
 
             String uid = FirebaseAuth.getInstance().getUid();
@@ -120,11 +109,8 @@ public class QuestionAdapter extends
                             question.likedUsers.contains(uid);
 
             // 공감 여부에 따라 버튼 이름 변경
-            if (isLiked) {
-                holder.buttonLike.setText("궁금해요 취소");
-            } else {
-                holder.buttonLike.setText("나도 궁금해요");
-            }
+            holder.buttonLike.setText(
+                    isLiked ? "궁금해요 취소" : "나도 궁금해요");
 
             // 기존 공감 기능 연결
             holder.buttonLike.setOnClickListener(v -> {

@@ -11,6 +11,7 @@ public class Question {
     public long likeCount;
     public String sessionId;
     public String status;
+    public boolean warned = false;
     public String topic;
     public long week;
     public List<String> likedUsers;

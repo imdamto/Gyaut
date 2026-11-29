@@ -21,50 +21,42 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import android.content.Intent;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.ListenerRegistration;
-import com.google.firebase.auth.FirebaseAuth;
-import android.widget.Toast;
 import java.util.ArrayList;
+import com.google.firebase.firestore.Source;
 public class Question_StudentActivity extends AppCompatActivity {
     FirebaseFirestore db;
     RecyclerView recyclerQuestions;
-    String courseId;
+    String courseId = "gurWkCHnAtpHnFcaEjOu";
     ArrayList<Question> questionList;
     QuestionAdapter adapter;
     ListenerRegistration listener;
+    ListenerRegistration warningListener;
+    long lastWarningCount = 0;
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
         // 질문 입력 화면 연결
         setContentView(R.layout.activity_question);
-        courseId = getIntent().getStringExtra("courseId");
         // 1. 화면의 입력창과 버튼 연결
-        EditText editQuestion = findViewById(R.id.editQuestion);
         Button btnSubmit = findViewById(R.id.btnSubmit);
-
         // 2. Firebase 객체 생성
         FirebaseAuth auth = FirebaseAuth.getInstance();
         db = FirebaseFirestore.getInstance();
-
         // 로그인 전에는 버튼 비활성화
         btnSubmit.setEnabled(false);
+// 3. 기존 로그인 정보 사용
+        boolean isLoggedIn = auth.getCurrentUser() != null
+                && !auth.getCurrentUser().isAnonymous();
 
-        // 3. Firebase 익명 로그인
-        auth.signInAnonymously()
-                .addOnSuccessListener(authResult -> {
+        btnSubmit.setEnabled(isLoggedIn);
 
-                    Log.d("FirebaseTest", "로그인 성공");
-
-                    btnSubmit.setEnabled(true);
-
-                    // 4. 버튼 클릭 이벤트
-                    btnSubmit.setOnClickListener(v -> {
-                        checkWarningBeforeSubmit();
-                    });
-                })
-                .addOnFailureListener(e -> {
-                    Log.e("FirebaseTest", "로그인 실패", e);
-                });
+        if (isLoggedIn) {
+            btnSubmit.setOnClickListener(v -> checkWarningBeforeSubmit());
+        } else {
+            Toast.makeText(this, "로그인이 필요합니다.",
+                    Toast.LENGTH_SHORT).show();
+        }
         recyclerQuestions = findViewById(R.id.recyclerQuestions);
 
         recyclerQuestions.setLayoutManager(
@@ -74,17 +66,6 @@ public class Question_StudentActivity extends AppCompatActivity {
         adapter = new QuestionAdapter(
                 questionList,
                 new QuestionAdapter.OnQuestionClickListener() {
-
-                    @Override
-                    public void onDeleteClick(Question question) {
-                        // 학생용에서는 사용하지 않음
-                    }
-
-                    @Override
-                    public void onHideClick(Question question) {
-                        // 학생용에서는 사용하지 않음
-                    }
-
                     @Override
                     public void onLikeClick(Question question) {
                         toggleLike(question);
@@ -107,6 +88,15 @@ public class Question_StudentActivity extends AppCompatActivity {
         );
         recyclerQuestions.setAdapter(adapter);
         loadQuestions();
+        if (isLoggedIn) {
+            // 시연용 경고 확인 기록 초기화
+            getSharedPreferences("WarningPrefs", MODE_PRIVATE)
+                    .edit()
+                    .remove(courseId + "_" + auth.getUid())
+                    .apply();
+
+            listenWarningCount();
+        }
     }
     private void submitQuestion() {
 
@@ -272,6 +262,19 @@ public class Question_StudentActivity extends AppCompatActivity {
             Log.e("FirebaseTest", "공감 처리 실패", e);
         });
     }
+    private String getWarningKey() {
+        return courseId + "_" + FirebaseAuth.getInstance().getUid();
+    }
+
+    private boolean isWarningConfirmed() {
+        return getSharedPreferences("WarningPrefs", MODE_PRIVATE)
+                .getBoolean(getWarningKey(), false);
+    }
+
+    private void saveWarningConfirmed() {
+        getSharedPreferences("WarningPrefs", MODE_PRIVATE)
+                .edit().putBoolean(getWarningKey(), true).apply();
+    }
     private void showWarningDialog() {
 
         View view = getLayoutInflater()
@@ -286,10 +289,102 @@ public class Question_StudentActivity extends AppCompatActivity {
                 view.findViewById(R.id.buttonConfirm);
 
         buttonConfirm.setOnClickListener(v -> {
+            saveWarningConfirmed();
             dialog.dismiss();
         });
 
         dialog.show();
+    }
+    private void listenWarningCount() {
+
+        String uid = FirebaseAuth.getInstance().getUid();
+
+        if (uid == null || courseId == null) {
+            return;
+        }
+
+        EditText editQuestion = findViewById(R.id.editQuestion);
+        Button btnSubmit = findViewById(R.id.btnSubmit);
+
+        warningListener = db.collection("courses")
+                .document(courseId)
+                .collection("members")
+                .document(uid)
+                .addSnapshotListener((document, error) -> {
+
+                    if (error != null) {
+                        Log.e("WarningTest", "경고 감지 실패", error);
+                        return;
+                    }
+
+                    if (document == null || !document.exists()) {
+                        return;
+                    }
+
+                    Long count = document.getLong("warningCount");
+                    long warningCount = count == null ? 0 : count;
+
+                    // 질문 작성 가능 여부 설정
+                    editQuestion.setEnabled(warningCount < 2);
+                    btnSubmit.setEnabled(warningCount < 2);
+
+                    // 경고 횟수가 증가했을 때만 팝업 표시
+                    if (warningCount > lastWarningCount) {
+
+                        if (warningCount >= 2) {
+                            showBlockedDialog();
+
+                        } else if (warningCount == 1 && !isWarningConfirmed() ) {
+                            showWarningDialog();
+                        }
+                    }
+
+                    lastWarningCount = warningCount;
+                });
+    }
+    private void checkWarningBeforeSubmit() {
+
+        String uid = FirebaseAuth.getInstance().getUid();
+
+        if (uid == null || courseId == null) {
+            Toast.makeText(this,
+                    "사용자 또는 강의 정보를 확인할 수 없습니다.",
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        db.collection("courses")
+                .document(courseId)
+                .collection("members")
+                .document(uid)
+                .get(Source.SERVER)
+                .addOnSuccessListener(document -> {
+
+                    if (!document.exists()) {
+                        Toast.makeText(this,
+                                "강의 수강 정보를 찾을 수 없습니다.",
+                                Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    Long count = document.getLong("warningCount");
+                    long warningCount = count == null ? 0 : count;
+                    // 경고 2회 이상
+                    if (warningCount >= 2) {
+                        showBlockedDialog();
+                        return;
+                    }
+                    // 질문 등록
+                    submitQuestion();
+                })
+                .addOnFailureListener(e -> {
+
+                    new AlertDialog.Builder(this)
+                            .setTitle("경고 정보 조회 실패")
+                            .setMessage(e.getMessage())
+                            .setPositiveButton("확인", null)
+                            .show();
+
+                });
     }
     private void showBlockedDialog() {
         View view = getLayoutInflater()
@@ -306,48 +401,16 @@ public class Question_StudentActivity extends AppCompatActivity {
 
         dialog.show();
     }
-    private void checkWarningBeforeSubmit() {
-        String uid = FirebaseAuth.getInstance().getUid();
-
-        if (uid == null || courseId == null) {
-            Toast.makeText(this, "사용자 또는 강의 정보를 확인할 수 없습니다.",
-                    Toast.LENGTH_SHORT).show();
-            return;
-        }
-
-        db.collection("courses")
-                .document(courseId)
-                .collection("members")
-                .document(uid)
-                .get()
-                .addOnSuccessListener(document -> {
-
-                    if (!document.exists()) {
-                        Toast.makeText(this, "강의 수강 정보를 찾을 수 없습니다.",
-                                Toast.LENGTH_SHORT).show();
-                        return;
-                    }
-
-                    Long count = document.getLong("warningCount");
-                    long warningCount = count == null ? 0 : count;
-
-                    if (warningCount >= 2) {
-                        showBlockedDialog();
-                        return;
-                    }
-
-                    submitQuestion();
-                })
-                .addOnFailureListener(e ->
-                        Toast.makeText(this, "경고 정보를 확인하지 못했습니다.",
-                                Toast.LENGTH_SHORT).show());
-    }
     @Override
     protected void onDestroy() {
         super.onDestroy();
 
         if (listener != null) {
             listener.remove();
+        }
+
+        if (warningListener != null) {
+            warningListener.remove();
         }
     }
 }

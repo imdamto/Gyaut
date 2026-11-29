@@ -12,7 +12,6 @@ import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.ListenerRegistration;
 import com.google.firebase.firestore.DocumentReference;
-import com.google.firebase.firestore.DocumentSnapshot;
 import java.util.ArrayList;
 
 public class Question_ProfessorActivity extends AppCompatActivity {
@@ -27,7 +26,7 @@ public class Question_ProfessorActivity extends AppCompatActivity {
 
     ListenerRegistration listener;
 
-    String courseId = "test-course";
+    String courseId = "gurWkCHnAtpHnFcaEjOu";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -61,7 +60,7 @@ public class Question_ProfessorActivity extends AppCompatActivity {
                     }
                     @Override
                     public void onWarningClick(Question question) {
-                        giveWarning(question.authorUid);
+                        giveWarning(question);
                     }
                     @Override
                     public void onAnswerClick(Question question) {
@@ -84,8 +83,8 @@ public class Question_ProfessorActivity extends AppCompatActivity {
         // 5. Firebase 질문 불러오기
         loadQuestions();
     }
-    private void giveWarning(String studentUid) {
-
+    private void giveWarning(Question question) {
+        String studentUid = question.authorUid;
         if (studentUid == null || studentUid.isEmpty()) {
             Toast.makeText(this, "학생 정보를 찾을 수 없습니다.",
                     Toast.LENGTH_SHORT).show();
@@ -95,25 +94,33 @@ public class Question_ProfessorActivity extends AppCompatActivity {
                 .document(courseId)
                 .collection("members")
                 .document(studentUid);
+        DocumentReference questionRef = db.collection("courses")
+                .document(courseId)
+                .collection("questions")
+                .document(question.id);
         db.runTransaction(transaction -> {
 
-            DocumentSnapshot snapshot = transaction.get(userRef);
+                    DocumentSnapshot snapshot = transaction.get(userRef);
+                    DocumentSnapshot questionSnapshot = transaction.get(questionRef);
 
-            if (!snapshot.exists()) {
-                throw new IllegalStateException("학생 문서가 없습니다.");
-            }
+                    if (!snapshot.exists() || !questionSnapshot.exists()) {
+                        throw new IllegalStateException("학생 또는 질문 정보가 없습니다.");
+                    }
 
-            Long count = snapshot.getLong("warning");
+                    if (Boolean.TRUE.equals(questionSnapshot.getBoolean("warned"))) {
+                        throw new IllegalStateException("이미 경고한 질문입니다.");
+                    }
 
-            long currentCount = count != null ? count : 0;
-            long newCount = Math.min(currentCount + 1, 2);
+                    Long count = snapshot.getLong("warningCount");
 
-            transaction.update(userRef, "warning", newCount);
+                    long currentCount = count != null ? count : 0;
+                    long newCount = Math.min(currentCount + 1, 2);
 
-            return newCount;
+                    transaction.update(userRef, "warningCount", newCount);
+                    transaction.update(questionRef, "warned", true);
 
-        }).addOnSuccessListener(count -> {
-
+                    return newCount;
+                }).addOnSuccessListener(count -> {
             Toast.makeText(this,
                     "경고 " + count + "회 부여 완료",
                     Toast.LENGTH_SHORT).show();
@@ -213,38 +220,20 @@ public class Question_ProfessorActivity extends AppCompatActivity {
                 });
     }
     private void toggleQuestionStatus(Question question) {
-
-        String newStatus;
-
-        // 현재 공개 상태라면 숨김으로 변경
-        if ("visible".equals(question.status)) {
-            newStatus = "hidden";
-        } else {
-            newStatus = "visible";
-        }
+        String newStatus = "visible".equals(question.status)
+                ? "hidden" : "visible";
 
         db.collection("courses")
                 .document(courseId)
                 .collection("questions")
                 .document(question.id)
 
-                .update("status", newStatus)
-
-                .addOnSuccessListener(unused -> {
-
-                    if ("hidden".equals(newStatus)) {
-
+                .update("status", newStatus).addOnSuccessListener(unused ->
                         Toast.makeText(this,
-                                "질문이 숨김 처리되었습니다.",
-                                Toast.LENGTH_SHORT).show();
-
-                    } else {
-
-                        Toast.makeText(this,
-                                "질문이 다시 공개되었습니다.",
-                                Toast.LENGTH_SHORT).show();
-                    }
-                })
+                                "hidden".equals(newStatus)
+                                        ? "질문이 숨김 처리되었습니다."
+                                        : "질문이 다시 공개되었습니다.",
+                                Toast.LENGTH_SHORT).show())
 
                 .addOnFailureListener(e -> {
 
