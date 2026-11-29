@@ -23,10 +23,12 @@ import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.ListenerRegistration;
 import java.util.ArrayList;
 import com.google.firebase.firestore.Source;
+import com.gyaut.app.common.IntentKeys;
 public class Question_StudentActivity extends AppCompatActivity {
     FirebaseFirestore db;
     RecyclerView recyclerQuestions;
     String courseId = "gurWkCHnAtpHnFcaEjOu";
+    String sessionId = "test-session";
     ArrayList<Question> questionList;
     QuestionAdapter adapter;
     ListenerRegistration listener;
@@ -38,6 +40,11 @@ public class Question_StudentActivity extends AppCompatActivity {
 
         // 질문 입력 화면 연결
         setContentView(R.layout.activity_question);
+        // 수업 화면에서 넘겨준 과목, 수업 아이디 받기 (임시 메뉴로 오면 위 기본값 그대로)
+        if (getIntent().getStringExtra(IntentKeys.COURSE_ID) != null) {
+            courseId = getIntent().getStringExtra(IntentKeys.COURSE_ID);
+            sessionId = getIntent().getStringExtra(IntentKeys.SESSION_ID);
+        }
         // 1. 화면의 입력창과 버튼 연결
         Button btnSubmit = findViewById(R.id.btnSubmit);
         // 2. Firebase 객체 생성
@@ -119,7 +126,7 @@ public class Question_StudentActivity extends AppCompatActivity {
         question.put("content", content);
         question.put("createdAt", FieldValue.serverTimestamp());
         question.put("likeCount", 0);
-        question.put("sessionId", "test-session");
+        question.put("sessionId", sessionId);
         question.put("status", "visible");
         question.put("topic", "RecyclerView");
         question.put("week", 10);
