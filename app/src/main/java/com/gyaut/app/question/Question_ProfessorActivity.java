@@ -13,6 +13,7 @@ import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.ListenerRegistration;
 import com.google.firebase.firestore.DocumentReference;
 import java.util.ArrayList;
+import com.gyaut.app.common.IntentKeys;
 
 public class Question_ProfessorActivity extends AppCompatActivity {
 
@@ -32,6 +33,10 @@ public class Question_ProfessorActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_question_list);
+        // 앞 화면에서 넘겨준 과목 아이디 받기 (임시 메뉴로 오면 위 기본값 그대로)
+        if (getIntent().getStringExtra(IntentKeys.COURSE_ID) != null) {
+            courseId = getIntent().getStringExtra(IntentKeys.COURSE_ID);
+        }
 
         // 1. Firebase 초기화
         db = FirebaseFirestore.getInstance();
