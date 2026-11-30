@@ -9,6 +9,7 @@ import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.PopupMenu;
 
+import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.firebase.auth.FirebaseAuth;
@@ -26,6 +27,7 @@ import com.gyaut.app.common.IntentKeys;
 import com.gyaut.app.common.UserRole;
 import com.gyaut.app.common.WindowInsetsHelper;
 import com.gyaut.app.databinding.ActivityCourseListBinding;
+import com.gyaut.app.databinding.SheetCourseBinding;
 import com.gyaut.app.realtime.ClassActivity;
 
 import java.util.ArrayList;
@@ -135,20 +137,52 @@ public class CourseListActivity extends AppCompatActivity {
         menu.show();
     }
 
-    // 과목 카드를 눌렀을 때. 교수는 과목 상세 화면, 학생은 진행 중인 수업으로
+    // 과목 카드를 눌렀을 때. 교수는 과목 상세 화면, 학생은 과목 정보 바텀시트
     private void openCourse(Course course) {
         if (professor) {
             Intent intent = new Intent(this, CourseDetailActivity.class);
             intent.putExtra(IntentKeys.COURSE_ID, course.id);
             startActivity(intent);
-        } else if (course.liveSessionId != null) {
-            Intent intent = new Intent(this, ClassActivity.class);
-            intent.putExtra(IntentKeys.COURSE_ID, course.id);
-            intent.putExtra(IntentKeys.SESSION_ID, course.liveSessionId);
-            startActivity(intent);
         } else {
-            Toast.makeText(this, "지금 진행 중인 수업이 없어요", Toast.LENGTH_SHORT).show();
+            showCourseSheet(course);
         }
+    }
+
+    // 학생: 아래에서 과목 정보가 올라옴. 수업 중이면 바로 입장할 수 있음
+    private void showCourseSheet(Course course) {
+        BottomSheetDialog sheet = new BottomSheetDialog(this);
+        SheetCourseBinding sheetBinding = SheetCourseBinding.inflate(getLayoutInflater());
+
+        sheetBinding.tvSheetName.setText(course.name);
+        sheetBinding.tvSheetInfo.setText(course.infoText());
+
+        if (course.liveSessionId != null) {
+            sheetBinding.tvSheetNext.setText("● LIVE · 지금 수업 중");
+            sheetBinding.tvSheetNext.setTextColor(getColor(R.color.live));
+            sheetBinding.btnSheetEnter.setVisibility(View.VISIBLE);
+            sheetBinding.btnSheetEnter.setOnClickListener(v -> {
+                sheet.dismiss();
+                enterClass(course);
+            });
+        } else {
+            long start = course.nextStartMillis(System.currentTimeMillis());
+            if (start == Long.MAX_VALUE) {
+                sheetBinding.tvSheetNext.setVisibility(View.GONE); // 시간표가 없는 과목
+            } else {
+                sheetBinding.tvSheetNext.setText("다음 수업 · " + whenText(start));
+            }
+        }
+
+        sheet.setContentView(sheetBinding.getRoot());
+        sheet.show();
+    }
+
+    // 학생: 진행 중인 수업 화면으로
+    private void enterClass(Course course) {
+        Intent intent = new Intent(this, ClassActivity.class);
+        intent.putExtra(IntentKeys.COURSE_ID, course.id);
+        intent.putExtra(IntentKeys.SESSION_ID, course.liveSessionId);
+        startActivity(intent);
     }
 
     // 과목 카드를 길게 눌렀을 때. 학생만 수강 취소 (교수는 상세 화면 ⋮에서 삭제)
@@ -245,7 +279,7 @@ public class CourseListActivity extends AppCompatActivity {
     // 학생: 화면 아래에 "OO 수업이 시작됐어요 [입장]"
     private void notifyStarted(Course course) {
         Snackbar.make(binding.getRoot(), course.name + " 수업이 시작됐어요", Snackbar.LENGTH_LONG)
-                .setAction("입장", v -> openCourse(course))
+                .setAction("입장", v -> enterClass(course))
                 .show();
     }
 
@@ -288,7 +322,7 @@ public class CourseListActivity extends AppCompatActivity {
                 if (professor) {
                     SessionStarter.openPodium(this, liveCourse.id, liveCourse.liveSessionId);
                 } else {
-                    openCourse(liveCourse);
+                    enterClass(liveCourse);
                 }
             });
         } else if (next != null) {

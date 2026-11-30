@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 학생: 과목 카드를 누르면 아래에서 올라오는 과목 정보 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingStart="24dp"
+    android:paddingTop="8dp"
+    android:paddingEnd="24dp"
+    android:paddingBottom="24dp">
+
+    <TextView
+        android:id="@+id/tvSheetName"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="@color/text"
+        android:textSize="22sp"
+        android:textStyle="bold"
+        tools:text="사용자인터페이스" />
+
+    <TextView
+        android:id="@+id/tvSheetInfo"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:textColor="@color/text2"
+        android:textSize="14sp"
+        tools:text="월 09:00, 수 10:30 · 48명" />
+
+    <!-- 다음 수업 시각, 수업 중이면 LIVE -->
+    <TextView
+        android:id="@+id/tvSheetNext"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:textColor="@color/primary"
+        android:textSize="14sp"
+        android:textStyle="bold"
+        tools:text="다음 수업 · 내일 09:00" />
+
+    <!-- 수업 중일 때만 보임 -->
+    <Button
+        android:id="@+id/btnSheetEnter"
+        style="@style/Widget.Gyaut.Button"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:text="입장하기"
+        android:visibility="gone" />
+
+</LinearLayout>
