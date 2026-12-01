@@ -173,6 +173,8 @@ public class CourseListActivity extends AppCompatActivity {
             }
         }
 
+        // TODO: 민석 님 질문 목록 화면이 생기면 btnSheetQuestions에 IntentKeys.COURSE_ID 넘겨서 연결
+
         // ⋮ 메뉴. 거의 안 쓰는 수강 취소는 여기 안에
         sheetBinding.btnSheetMore.setOnClickListener(v -> {
             PopupMenu menu = new PopupMenu(this, sheetBinding.btnSheetMore);

@@ -55,6 +55,7 @@ public class CourseDetailActivity extends AppCompatActivity {
         binding.btnCopyCode.setOnClickListener(v -> copyCode());
         binding.btnMore.setOnClickListener(v -> showMenu());
         binding.btnBack.setOnClickListener(v -> finish());
+        // TODO: 민석 님 질문 목록 화면이 생기면 btnQuestions에 IntentKeys.COURSE_ID 넘겨서 연결
     }
 
     @Override
@@ -93,7 +94,7 @@ public class CourseDetailActivity extends AppCompatActivity {
         binding.btnCopyCode.setEnabled(true);
     }
 
-    // ⋮ 메뉴: 과목 수정, 과목 삭제
+    // ⋮ 메뉴: 수정, 삭제
     private void showMenu() {
         PopupMenu menu = new PopupMenu(this, binding.btnMore);
         menu.getMenu().add(0, MENU_EDIT, 0, "수정");

@@ -71,6 +71,14 @@
             android:layout_marginTop="16dp"
             android:text="입장하기"
             android:visibility="gone" />
+
+        <Button
+            android:id="@+id/btnSheetQuestions"
+            style="@style/Widget.Gyaut.Button.Outlined"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="지난 질문" />
     </LinearLayout>
 
 </LinearLayout>
