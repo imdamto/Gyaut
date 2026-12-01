@@ -67,7 +67,7 @@ public class CourseListActivity extends AppCompatActivity {
         db = FirebaseFirestore.getInstance();
         sessionStarter = new SessionStarter(this);
 
-        adapter = new CourseAdapter(course -> openCourse(course), course -> onCourseLongClick(course));
+        adapter = new CourseAdapter(course -> openCourse(course));
         binding.listCourses.setAdapter(adapter);
 
         binding.btnMore.setOnClickListener(v -> showMenu());
@@ -148,7 +148,7 @@ public class CourseListActivity extends AppCompatActivity {
         }
     }
 
-    // 학생: 아래에서 과목 정보가 올라옴. 수업 중이면 바로 입장할 수 있음
+    // 학생: 아래에서 과목 정보가 올라옴. 수업 중이면 바로 입장, ⋮에서 수강 취소
     private void showCourseSheet(Course course) {
         BottomSheetDialog sheet = new BottomSheetDialog(this);
         SheetCourseBinding sheetBinding = SheetCourseBinding.inflate(getLayoutInflater());
@@ -173,6 +173,17 @@ public class CourseListActivity extends AppCompatActivity {
             }
         }
 
+        // ⋮ 메뉴. 거의 안 쓰는 수강 취소는 여기 안에
+        sheetBinding.btnSheetMore.setOnClickListener(v -> {
+            PopupMenu menu = new PopupMenu(this, sheetBinding.btnSheetMore);
+            menu.getMenu().add("수강 취소");
+            menu.setOnMenuItemClickListener(item -> {
+                confirmLeave(course, sheet);
+                return true;
+            });
+            menu.show();
+        });
+
         sheet.setContentView(sheetBinding.getRoot());
         sheet.show();
     }
@@ -185,14 +196,14 @@ public class CourseListActivity extends AppCompatActivity {
         startActivity(intent);
     }
 
-    // 과목 카드를 길게 눌렀을 때. 학생만 수강 취소 (교수는 상세 화면 ⋮에서 삭제)
-    private void onCourseLongClick(Course course) {
-        if (professor) {
-            return;
-        }
+    // 수강 취소 확인 창. 취소하면 시트도 닫음
+    private void confirmLeave(Course course, BottomSheetDialog sheet) {
         new MaterialAlertDialogBuilder(this)
                 .setMessage(course.name + " 수강을 취소할까요?")
-                .setPositiveButton("수강 취소", (dialog, which) -> leaveCourse(course))
+                .setPositiveButton("수강 취소", (dialog, which) -> {
+                    sheet.dismiss();
+                    leaveCourse(course);
+                })
                 .setNegativeButton("아니요", null)
                 .show();
     }
