@@ -97,12 +97,20 @@ public class PodiumQuestionAdapter extends RecyclerView.Adapter<PodiumQuestionAd
                 binding.tvTime.setText(minutes / (60 * 24) + "일 전");
             }
 
-            // 답변한 질문은 흐리게 + 답변완료 버튼만 숨기기 (더보기는 그대로)
-            if (question.answered) {
+            // 숨긴 질문은 더 흐리게, 답변한 질문은 흐리게 (더보기는 그대로)
+            boolean hidden = "hidden".equals(question.status);
+            if (hidden) {
+                binding.getRoot().setAlpha(0.35f);
+            } else if (question.answered) {
                 binding.getRoot().setAlpha(0.5f);
-                binding.btnAnswered.setVisibility(View.GONE);
             } else {
                 binding.getRoot().setAlpha(1f);
+            }
+
+            // 답변완료 버튼은 답변 안 했고 숨기지 않은 질문에만
+            if (question.answered || hidden) {
+                binding.btnAnswered.setVisibility(View.GONE);
+            } else {
                 binding.btnAnswered.setVisibility(View.VISIBLE);
             }
 
