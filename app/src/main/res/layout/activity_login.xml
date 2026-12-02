@@ -119,44 +119,5 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- TODO: 과목 → 수업 화면 연결되면 아래 임시 메뉴 삭제할게요 -->
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:layout_marginTop="40dp"
-            android:background="@color/line" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="임시 메뉴 · 테스트 계정으로 바로 이동"
-            android:textColor="@color/text2"
-            android:textSize="12sp" />
-
-        <Button
-            android:id="@+id/btnGoClass"
-            style="@style/Widget.Gyaut.Button.Outlined"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="ClassActivity로 이동 (실시간 이해도)" />
-
-        <Button
-            android:id="@+id/btnGoQuestion"
-            style="@style/Widget.Gyaut.Button.Outlined"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="QuestionListActivity로 이동 (질문)" />
-
-        <Button
-            android:id="@+id/btnGoPodium"
-            style="@style/Widget.Gyaut.Button.Outlined"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="PodiumActivity로 이동 (교탁 모드 · 교수)" />
-
     </LinearLayout>
 </ScrollView>

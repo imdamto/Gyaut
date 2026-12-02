@@ -39,9 +39,6 @@ import com.gyaut.app.common.WindowInsetsHelper;
 import com.gyaut.app.course.CourseListActivity;
 import com.gyaut.app.databinding.ActivityLoginBinding;
 import com.gyaut.app.databinding.DialogSelectRoleBinding;
-import com.gyaut.app.question.Question_StudentActivity;
-import com.gyaut.app.realtime.ClassActivity;
-import com.gyaut.app.realtime.PodiumActivity;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -74,11 +71,6 @@ public class LoginActivity extends AppCompatActivity {
         // "회원가입" 글자 → 회원가입 화면으로
         binding.textGoSignUp.setOnClickListener(v ->
                 startActivity(new Intent(this, SignUpActivity.class)));
-
-        // TODO: 과목 → 수업 화면 연결되면 임시 버튼 세 개와 testLoginThenGo() 삭제 예정
-        binding.btnGoClass.setOnClickListener(v -> testLoginThenGo("student1@gyaut.test", ClassActivity.class));
-        binding.btnGoQuestion.setOnClickListener(v -> testLoginThenGo("student1@gyaut.test", Question_StudentActivity.class));
-        binding.btnGoPodium.setOnClickListener(v -> testLoginThenGo("prof1@gyaut.test", PodiumActivity.class));
     }
 
     // 입력값 검사 후 Firebase 로그인
@@ -253,14 +245,5 @@ public class LoginActivity extends AppCompatActivity {
     private String textOf(EditText editText) {
         Editable text = editText.getText();
         return text == null ? "" : text.toString();
-    }
-
-    // 테스트 계정으로 로그인한 다음 그 화면으로 이동
-    private void testLoginThenGo(String email, Class<?> target) {
-        FirebaseAuth.getInstance()
-                .signInWithEmailAndPassword(email, "test1234")
-                .addOnSuccessListener(r -> startActivity(new Intent(this, target)))
-                .addOnFailureListener(e -> Toast.makeText(this,
-                        "테스트 로그인 실패: " + e.getMessage(), Toast.LENGTH_LONG).show());
     }
 }
