@@ -337,8 +337,13 @@ public class PodiumActivity extends AppCompatActivity {
                         questionList.add(q);
                     }
 
-                    // 정렬: 답변 안 한 것 먼저 -> 궁금해요 많은 순 -> 먼저 올라온 순
+                    // 정렬: 숨긴 질문은 맨 밑 -> 답변 안 한 것 먼저 -> 궁금해요 많은 순 -> 먼저 올라온 순
                     questionList.sort((a, b) -> {
+                        boolean aHidden = "hidden".equals(a.status);
+                        boolean bHidden = "hidden".equals(b.status);
+                        if (aHidden != bHidden) {
+                            return aHidden ? 1 : -1;
+                        }
                         if (a.answered != b.answered) {
                             return a.answered ? 1 : -1;
                         }
@@ -348,7 +353,14 @@ public class PodiumActivity extends AppCompatActivity {
                         return Long.compare(a.createdAt, b.createdAt);
                     });
 
-                    binding.tvQuestionCount.setText(questionList.size() + "개");
+                    // 숨긴 질문은 개수에서 빼기
+                    int visibleCount = 0;
+                    for (PodiumQuestion q : questionList) {
+                        if (!"hidden".equals(q.status)) {
+                            visibleCount++;
+                        }
+                    }
+                    binding.tvQuestionCount.setText(visibleCount + "개");
                     adapter.notifyDataSetChanged();
                 });
     }
