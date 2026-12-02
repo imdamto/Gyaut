@@ -47,9 +47,9 @@ public class PodiumActivity extends AppCompatActivity {
     // 시계가 바뀌었는지 확인용 (분 바뀌면 "몇분 전" 다시 계산)
     private String lastClock = "";
 
-    // 일단 테스트 데이터로. 과목 화면에서 넘겨주면 그걸로 바뀜
-    private String courseId = "test-course";
-    private String sessionId = "test-session";
+    // 어느 과목, 어느 수업인지 (과목 상세 화면에서 받아옴)
+    private String courseId;
+    private String sessionId;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -61,10 +61,15 @@ public class PodiumActivity extends AppCompatActivity {
 
         db = FirebaseFirestore.getInstance();
 
-        // 앞 화면에서 과목, 수업 아이디 넘겨줬으면 그걸로 바꾸기
-        if (getIntent().getStringExtra(IntentKeys.COURSE_ID) != null) {
-            courseId = getIntent().getStringExtra(IntentKeys.COURSE_ID);
-            sessionId = getIntent().getStringExtra(IntentKeys.SESSION_ID);
+        // 앞 화면(과목 상세, 수업 시작)에서 넘겨준 과목, 수업 아이디 받기
+        courseId = getIntent().getStringExtra(IntentKeys.COURSE_ID);
+        sessionId = getIntent().getStringExtra(IntentKeys.SESSION_ID);
+
+        // 아이디가 없으면 어느 수업인지 몰라서 화면 닫기
+        if (courseId == null || sessionId == null) {
+            Toast.makeText(this, "수업 정보를 찾을 수 없어요", Toast.LENGTH_SHORT).show();
+            finish();
+            return;
         }
 
         loadClassInfo();

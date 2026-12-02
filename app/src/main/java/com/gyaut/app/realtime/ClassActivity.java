@@ -36,15 +36,14 @@ public class ClassActivity extends AppCompatActivity {
     private CountDownTimer timer;
     private ListenerRegistration confusionListener;
     private ListenerRegistration courseListener;
-    // 임시 메뉴로 들어오면 true (테스트 과목이라 수업 종료 감지 안 함)
-    private boolean testMode = true;
     // 학생들이 누른 시간 모아두기 (다시 셀 때 씀)
     private List<Long> pressedTimes = new ArrayList<>();
     private Handler handler = new Handler(Looper.getMainLooper());
 
     // 일단 테스트 데이터로. 과목 화면에서 넘겨주면 그걸로 바뀜
-    private String courseId = "test-course";
-    private String sessionId = "test-session";
+    // 어느 과목, 어느 수업인지 (내 과목 화면에서 받아옴)
+    private String courseId;
+    private String sessionId;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -55,11 +54,15 @@ public class ClassActivity extends AppCompatActivity {
         WindowInsetsHelper.applyTo(binding.getRoot());
         db = FirebaseFirestore.getInstance();
 
-        // 앞 화면에서 과목, 수업 아이디 넘겨줬으면 그걸로 바꾸기
-        if (getIntent().getStringExtra(IntentKeys.COURSE_ID) != null) {
-            courseId = getIntent().getStringExtra(IntentKeys.COURSE_ID);
-            sessionId = getIntent().getStringExtra(IntentKeys.SESSION_ID);
-            testMode = false;
+        // 앞 화면(내 과목)에서 넘겨준 과목, 수업 아이디 받기
+        courseId = getIntent().getStringExtra(IntentKeys.COURSE_ID);
+        sessionId = getIntent().getStringExtra(IntentKeys.SESSION_ID);
+
+        // 아이디가 없으면 어느 수업인지 몰라서 화면 닫기
+        if (courseId == null || sessionId == null) {
+            Toast.makeText(this, "수업 정보를 찾을 수 없어요", Toast.LENGTH_SHORT).show();
+            finish();
+            return;
         }
 
         loadClassInfo();
@@ -144,12 +147,12 @@ public class ClassActivity extends AppCompatActivity {
                 .set(data)
                 .addOnFailureListener(e ->
                         Toast.makeText(this, "전달 실패: " + e.getMessage(), Toast.LENGTH_LONG).show());
-        startTimer();
+        startTimer(FirestorePaths.CONFUSION_WINDOW_MS);
     }
 
 
     // 3분 타이머. 링 두개가 꽉 찼다가 같이 줄어듦
-    private void startTimer() {
+    private void startTimer(long millis) {
         // 이미 돌고 있으면 멈추고 처음부터
         if (timer != null) {
             timer.cancel();
@@ -158,7 +161,7 @@ public class ClassActivity extends AppCompatActivity {
         // 누른 상태: 가운데 원만 살짝 주황으로
         binding.gyautFace.setBackgroundResource(R.drawable.bg_gyaut_pressed);
 
-        timer = new CountDownTimer(FirestorePaths.CONFUSION_WINDOW_MS, 100) {
+        timer = new CountDownTimer(millis, 100) {
             @Override
             public void onTick(long millisUntilFinished) {
                 // 남은 시간을 0~1000으로 바꿔서 링 길이로
@@ -184,9 +187,7 @@ public class ClassActivity extends AppCompatActivity {
         super.onStart();
         listenConfusion();
         handler.post(recount);
-        if (!testMode) {
-            listenClassEnd();
-        }
+        listenClassEnd();
     }
 
     @Override
@@ -206,6 +207,7 @@ public class ClassActivity extends AppCompatActivity {
 
     // confusion 컬렉션 실시간으로 받기
     private void listenConfusion() {
+        String myUid = FirebaseAuth.getInstance().getUid();
         confusionListener = db.collection(FirestorePaths.COURSES).document(courseId)
                 .collection(FirestorePaths.SESSIONS).document(sessionId)
                 .collection(FirestorePaths.CONFUSION)
@@ -220,7 +222,17 @@ public class ClassActivity extends AppCompatActivity {
                         Timestamp pressedAt = doc.getTimestamp("pressedAt",
                                 DocumentSnapshot.ServerTimestampBehavior.ESTIMATE);
                         if (pressedAt != null) {
-                            pressedTimes.add(pressedAt.toDate().getTime());
+                            long time = pressedAt.toDate().getTime();
+                            pressedTimes.add(time);
+
+                            // 내 문서인데 아직 3분 안 지났으면 링 이어서 (화면 다시 들어왔을 때)
+                            if (doc.getId().equals(myUid) && timer == null) {
+                                long left = time + FirestorePaths.CONFUSION_WINDOW_MS
+                                        - System.currentTimeMillis();
+                                if (left > 0) {
+                                    startTimer(left);
+                                }
+                            }
                         }
                     }
                     updateCount();
