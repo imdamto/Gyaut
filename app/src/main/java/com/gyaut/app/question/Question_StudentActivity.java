@@ -14,6 +14,7 @@ import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.gyaut.app.R;
+import com.gyaut.app.common.WindowInsetsHelper;
 import java.util.HashMap;
 import java.util.Map;
 import androidx.recyclerview.widget.RecyclerView;
@@ -40,9 +41,12 @@ public class Question_StudentActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-
         // 질문 입력 화면 연결
         setContentView(R.layout.activity_question);
+// 상태 표시줄과 레이아웃이 겹치지 않도록 설정
+        WindowInsetsHelper.applyTo(findViewById(R.id.main));
+// 뒤로가기 버튼
+        findViewById(R.id.btnBack).setOnClickListener(v -> finish());
         // 1. 화면의 입력창과 버튼 연결
         Button btnSubmit = findViewById(R.id.btnSubmit);
         // 2. Firebase 객체 생성

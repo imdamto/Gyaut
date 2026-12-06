@@ -57,7 +57,6 @@ public class Course {
             int day = DAYS.indexOf(item.charAt(0));           // 월=0, 화=1 ... 금=4
             int hour = Integer.parseInt(item.substring(2, 4));
             int minute = Integer.parseInt(item.substring(5, 7));
-
             // 오늘부터 하루씩 넘겨 보면서 그 요일을 찾음
             for (int d = 0; d <= 7; d++) {
                 Calendar start = Calendar.getInstance();

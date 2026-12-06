@@ -15,6 +15,9 @@ public class Question {
     public String topic;
     public long week;
     public List<String> likedUsers;
+
+    public String courseId;   // 질문이 작성된 강의 ID
+    public String courseName; // 질문이 작성된 강의 이름
     public Question() {
     }
 }
