@@ -25,6 +25,11 @@ import com.google.firebase.firestore.ListenerRegistration;
 import java.util.ArrayList;
 import com.google.firebase.firestore.Source;
 import com.gyaut.app.common.IntentKeys;
+import android.widget.Spinner;
+import android.widget.ArrayAdapter;
+import android.widget.AdapterView;
+import android.view.View;
+import java.util.Collections;
 public class Question_StudentActivity extends AppCompatActivity {
     FirebaseFirestore db;
     RecyclerView recyclerQuestions;
@@ -37,6 +42,8 @@ public class Question_StudentActivity extends AppCompatActivity {
     QuestionAdapter adapter;
     ListenerRegistration listener;
     ListenerRegistration warningListener;
+    // 0: 시간순, 1: 공감순
+    private int sortType = 0;
     long lastWarningCount = 0;
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -109,6 +116,41 @@ public class Question_StudentActivity extends AppCompatActivity {
                 false
         );
         recyclerQuestions.setAdapter(adapter);
+
+// 정렬 메뉴 연결
+        Spinner spinnerSort = findViewById(R.id.spinnerSort);
+
+        String[] sortOptions = {"시간순", "공감순"};
+
+        ArrayAdapter<String> sortAdapter = new ArrayAdapter<>(
+                this,
+                android.R.layout.simple_spinner_item,
+                sortOptions
+        );
+
+        sortAdapter.setDropDownViewResource(
+                android.R.layout.simple_spinner_dropdown_item
+        );
+
+        spinnerSort.setAdapter(sortAdapter);
+
+        spinnerSort.setOnItemSelectedListener(
+                new AdapterView.OnItemSelectedListener() {
+
+                    @Override
+                    public void onItemSelected(
+                            AdapterView<?> parent, View view,
+                            int position, long id) {
+
+                        sortType = position;
+                        sortQuestions();
+                    }
+
+                    @Override
+                    public void onNothingSelected(AdapterView<?> parent) {
+                    }
+                });
+
         loadQuestions();
         if (isLoggedIn) {
             // 수강생의 경고 횟수 변경을 실시간으로 감지
@@ -236,8 +278,7 @@ public class Question_StudentActivity extends AppCompatActivity {
                             questionList.add(question);
                         }
                     }
-
-                    adapter.notifyDataSetChanged();
+                    sortQuestions();
                 });
     }
     // 질문 공감 추가 또는 취소
@@ -472,6 +513,37 @@ public class Question_StudentActivity extends AppCompatActivity {
         buttonConfirm.setOnClickListener(v -> dialog.dismiss());
 
         dialog.show();
+    }
+    private void sortQuestions() {
+
+        Collections.sort(questionList, (a, b) -> {
+
+            // 공감순 정렬
+            if (sortType == 1) {
+
+                int result = Long.compare(
+                        b.likeCount, a.likeCount);
+
+                if (result != 0) {
+                    return result;
+                }
+            }
+
+            // 시간 정보가 없는 질문은 뒤로 배치
+            if (a.createdAt == null && b.createdAt == null)
+                return 0;
+
+            if (a.createdAt == null)
+                return 1;
+
+            if (b.createdAt == null)
+                return -1;
+
+            // 최신 질문부터 정렬
+            return b.createdAt.compareTo(a.createdAt);
+        });
+
+        adapter.notifyDataSetChanged();
     }
     @Override
     // 화면 종료 시 질문 및 경고 리스너 해제

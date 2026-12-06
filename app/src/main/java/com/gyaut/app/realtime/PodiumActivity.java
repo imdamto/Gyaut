@@ -312,7 +312,7 @@ public class PodiumActivity extends AppCompatActivity {
 
     // 이 수업 질문 실시간으로 받기
     private void listenQuestions() {
-        questionListener = db.collection(FirestorePaths.COURSES).document(courseId) 
+        questionListener = db.collection(FirestorePaths.COURSES).document(courseId)
                 .collection(FirestorePaths.QUESTIONS)
                 .whereEqualTo("sessionId", sessionId)
                 .addSnapshotListener((value, error) -> {
