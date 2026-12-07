@@ -3,6 +3,8 @@ package com.gyaut.app.realtime;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
 import android.widget.Toast;
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
@@ -50,6 +52,11 @@ public class PodiumActivity extends AppCompatActivity {
     // 어느 과목, 어느 수업인지 (과목 상세 화면에서 받아옴)
     private String courseId;
     private String sessionId;
+
+    // 갸웃 비율이 이만큼 넘으면 진동 (%)
+    private static final int ALERT_PERCENT = 30;
+    // 이미 진동 울렸는지 (기준 아래로 내려가면 다시 false)
+    private boolean alerted = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -419,6 +426,25 @@ public class PodiumActivity extends AppCompatActivity {
         binding.tvTotal.setText(studentCount + "명 중");
         binding.tvConfusedCount.setText(count + "명");
         binding.barPercent.setProgress(percent);
+
+        // 기준 넘는 순간 한 번만 진동
+        if (percent >= ALERT_PERCENT && !alerted) {
+            alerted = true;
+            vibrate();
+        } else if (percent < ALERT_PERCENT) {
+            // 다시 내려가면 다음에 또 울릴 수 있게
+            alerted = false;
+        }
+    }
+
+    // 폰 진동 0.5초
+    private void vibrate() {
+        Vibrator vibrator = (Vibrator) getSystemService(VIBRATOR_SERVICE);
+        // 진동 없는 기기면 그냥 넘어가기
+        if (vibrator == null || !vibrator.hasVibrator()) {
+            return;
+        }
+        vibrator.vibrate(VibrationEffect.createOneShot(500, VibrationEffect.DEFAULT_AMPLITUDE));
     }
 
     @Override
