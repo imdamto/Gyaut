@@ -3,7 +3,6 @@ package com.gyaut.app.question;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Button;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -53,9 +52,10 @@ public class QuestionHistoryAdapter extends
 
         holder.textWeek.setText(session.week + "주차");
 
-        holder.textTopic.setText(
-                session.topic == null || session.topic.isEmpty()
-                        ? "수업 주제 없음" : session.topic);
+        // 주제 없으면 "수업 주제 : 없음"
+        String topic = session.topic == null || session.topic.isEmpty()
+                ? "없음" : session.topic;
+        holder.textTopic.setText("수업 주제 : " + topic);
 
         // 수업 시작 날짜 표시
         if (session.startedAt != null) {
@@ -68,8 +68,8 @@ public class QuestionHistoryAdapter extends
             holder.textDate.setText("날짜 정보 없음");
         }
 
-        // 질문 보기 버튼
-        holder.btnQuestions.setOnClickListener(v ->
+        // 카드 전체를 누르면 그 수업 질문 보기
+        holder.itemView.setOnClickListener(v ->
                 listener.onSessionClick(session));
     }
 
@@ -83,7 +83,6 @@ public class QuestionHistoryAdapter extends
         TextView textWeek;
         TextView textTopic;
         TextView textDate;
-        Button btnQuestions;
 
         public SessionViewHolder(@NonNull View itemView) {
             super(itemView);
@@ -91,7 +90,6 @@ public class QuestionHistoryAdapter extends
             textWeek = itemView.findViewById(R.id.textWeek);
             textTopic = itemView.findViewById(R.id.textTopic);
             textDate = itemView.findViewById(R.id.textDate);
-            btnQuestions = itemView.findViewById(R.id.btnQuestions);
         }
     }
 }

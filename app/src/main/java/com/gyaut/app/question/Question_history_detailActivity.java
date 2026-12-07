@@ -152,12 +152,13 @@ public class Question_history_detailActivity
                     String weekText = week == null
                             ? "주차 정보 없음" : week + "주차";
 
+                    // 주제 없으면 "수업 주제 : 없음"
                     if (topic == null || topic.isEmpty()) {
-                        topic = "수업 주제 없음";
+                        topic = "없음";
                     }
 
                     textSessionInfo.setText(
-                            weekText + " · " + topic);
+                            weekText + " · 수업 주제 : " + topic);
 
                     loadQuestions();
                 })

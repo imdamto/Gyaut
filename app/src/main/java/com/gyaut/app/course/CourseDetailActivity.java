@@ -22,6 +22,7 @@ import com.gyaut.app.common.FirestorePaths;
 import com.gyaut.app.common.IntentKeys;
 import com.gyaut.app.common.WindowInsetsHelper;
 import com.gyaut.app.databinding.ActivityCourseDetailBinding;
+import com.gyaut.app.question.Question_history_studentActivity;
 
 // 교수: 과목 하나의 상세 화면. 여기서 수업을 시작하고 끝내고, 과목을 수정·삭제함
 public class CourseDetailActivity extends AppCompatActivity {
@@ -55,7 +56,7 @@ public class CourseDetailActivity extends AppCompatActivity {
         binding.btnCopyCode.setOnClickListener(v -> copyCode());
         binding.btnMore.setOnClickListener(v -> showMenu());
         binding.btnBack.setOnClickListener(v -> finish());
-        // TODO: 민석 님 질문 목록 화면이 생기면 btnQuestions에 IntentKeys.COURSE_ID 넘겨서 연결
+        binding.btnQuestions.setOnClickListener(v -> openQuestions());
     }
 
     @Override
@@ -110,6 +111,13 @@ public class CourseDetailActivity extends AppCompatActivity {
             return true;
         });
         menu.show();
+    }
+
+    // 지난 수업 질문 목록 화면 열기 (학생 바텀시트의 지난 질문이랑 같은 화면)
+    private void openQuestions() {
+        Intent intent = new Intent(this, Question_history_studentActivity.class);
+        intent.putExtra(IntentKeys.COURSE_ID, courseId);
+        startActivity(intent);
     }
 
     // 수업 중이면 교탁 모드로, 아니면 수업 시작

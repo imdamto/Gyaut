@@ -46,9 +46,11 @@ public class MyQuestionAdapter extends
 
         holder.textCourseName.setText(question.courseName);
 
+        // 주제 없으면 "수업 주제 : 없음"
+        String topic = question.topic == null || question.topic.isEmpty()
+                ? "없음" : question.topic;
         holder.textTopic.setText(
-                question.week + "주차 · "
-                        + (question.topic == null ? "" : question.topic));
+                question.week + "주차 · 수업 주제 : " + topic);
 
         holder.textContent.setText(question.content);
 
