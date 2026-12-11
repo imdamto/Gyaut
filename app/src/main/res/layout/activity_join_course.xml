@@ -45,7 +45,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
-            android:hint="참여 코드">
+            android:hint="참여코드">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/editCode"
@@ -65,7 +65,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:text="과목 찾기" />
+            android:text="과목 추가" />
 
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/cardFound"

@@ -136,7 +136,7 @@ public class JoinCourseActivity extends AppCompatActivity {
 
     private void setFinding(boolean finding) {
         binding.btnFind.setEnabled(!finding);
-        binding.btnFind.setText(finding ? "찾는 중..." : "과목 찾기");
+        binding.btnFind.setText(finding ? "찾는 중..." : "과목 추가");
     }
 
     private void setJoining(boolean joining) {

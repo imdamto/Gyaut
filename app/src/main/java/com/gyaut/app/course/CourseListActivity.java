@@ -178,7 +178,7 @@ public class CourseListActivity extends AppCompatActivity {
         // 수강 취소는 거의 안 써서 ⋮ 안에
         sheetBinding.btnSheetMore.setOnClickListener(v -> {
             PopupMenu menu = new PopupMenu(this, sheetBinding.btnSheetMore);
-            menu.getMenu().add("수강 취소");
+            menu.getMenu().add("과목 삭제");
             menu.setOnMenuItemClickListener(item -> {
                 confirmLeave(course, sheet);
                 return true;
@@ -199,8 +199,8 @@ public class CourseListActivity extends AppCompatActivity {
 
     private void confirmLeave(Course course, BottomSheetDialog sheet) {
         new MaterialAlertDialogBuilder(this)
-                .setMessage(course.name + " 수강을 취소할까요?")
-                .setPositiveButton("수강 취소", (dialog, which) -> {
+                .setMessage(course.name + " 해당 과목을 삭제할까요?")
+                .setPositiveButton("과목 삭제", (dialog, which) -> {
                     sheet.dismiss();
                     leaveCourse(course);
                 })

@@ -119,6 +119,11 @@ public class ClassActivity extends AppCompatActivity {
                 .withEndAction(() ->
                         binding.cardGyaut.animate().scaleX(1f).scaleY(1f).setDuration(120));
 
+        if (timer != null) {
+            cancelGyaut(uid);
+            return;
+        }
+
         Map<String, Object> data = new HashMap<>();
         data.put("pressedAt", FieldValue.serverTimestamp());
 
@@ -139,6 +144,8 @@ public class ClassActivity extends AppCompatActivity {
         }
 
         binding.gyautFace.setBackgroundResource(R.drawable.bg_gyaut_pressed);
+        binding.tvGyautMark.setText("!");
+        binding.tvGyautTitle.setText("이해했어요");
 
         timer = new CountDownTimer(millis, 100) {
             @Override
@@ -150,13 +157,33 @@ public class ClassActivity extends AppCompatActivity {
 
             @Override
             public void onFinish() {
-                binding.ringTimer.setProgress(1000);
-                binding.ringOuter.setProgress(1000);
-                binding.gyautFace.setBackgroundResource(R.drawable.bg_gyaut_normal);
+                showNormal();
                 timer = null;
             }
         };
         timer.start();
+    }
+
+
+    private void cancelGyaut(String uid) {
+        timer.cancel();
+        timer = null;
+        showNormal();
+
+        db.collection(FirestorePaths.COURSES).document(courseId)
+                .collection(FirestorePaths.SESSIONS).document(sessionId)
+                .collection(FirestorePaths.CONFUSION).document(uid)
+                .delete()
+                .addOnFailureListener(e ->
+                        Toast.makeText(this, "취소하지 못했어요", Toast.LENGTH_SHORT).show());
+    }
+
+    private void showNormal() {
+        binding.ringTimer.setProgress(1000);
+        binding.ringOuter.setProgress(1000);
+        binding.gyautFace.setBackgroundResource(R.drawable.bg_gyaut_normal);
+        binding.tvGyautMark.setText("?");
+        binding.tvGyautTitle.setText("갸웃");
     }
 
     @Override
