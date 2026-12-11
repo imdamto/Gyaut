@@ -192,6 +192,7 @@
                         android:fontFamily="sans-serif-black"
                         android:includeFontPadding="false"
                         android:text="\?"
+                        android:id="@+id/tvGyautMark"
                         android:textColor="@color/onPrimary"
                         android:textSize="88sp" />
 
