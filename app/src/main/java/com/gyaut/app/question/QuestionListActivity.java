@@ -9,6 +9,8 @@ import android.widget.Toast;
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.google.android.gms.tasks.Task;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.DocumentSnapshot;
@@ -16,15 +18,19 @@ import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.ListenerRegistration;
 import com.google.firebase.firestore.Query;
-import com.gyaut.app.common.QuestionStatus;
 import com.gyaut.app.R;
 import com.gyaut.app.common.FirestorePaths;
 import com.gyaut.app.common.IntentKeys;
+import com.gyaut.app.common.QuestionStatus;
+import com.gyaut.app.common.Texts;
 import com.gyaut.app.common.WindowInsetsHelper;
 import com.gyaut.app.databinding.ActivityQuestionListBinding;
+import com.gyaut.app.databinding.DialogMemoBinding;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 // SESSION_ID가 있으면 오늘의 질문, 없으면 지난 질문 전체
 public class QuestionListActivity extends AppCompatActivity {
@@ -32,13 +38,16 @@ public class QuestionListActivity extends AppCompatActivity {
     private ActivityQuestionListBinding binding;
     private FirebaseFirestore db;
     private ListenerRegistration questionListener;
+    private ListenerRegistration memoListener;
 
     private String courseId;
     private String sessionId;
     private String uid;
+    private boolean readOnly;
 
     private final List<Question> allQuestions = new ArrayList<>();
     private final List<Object> rows = new ArrayList<>();
+    private final Map<String, String> memos = new HashMap<>();
     private QuestionAdapter adapter;
 
     @Override
@@ -53,15 +62,15 @@ public class QuestionListActivity extends AppCompatActivity {
         uid = FirebaseAuth.getInstance().getUid();
         courseId = getIntent().getStringExtra(IntentKeys.COURSE_ID);
         sessionId = getIntent().getStringExtra(IntentKeys.SESSION_ID);
-        boolean readOnly = getIntent().getBooleanExtra(IntentKeys.READ_ONLY, false);
+        readOnly = getIntent().getBooleanExtra(IntentKeys.READ_ONLY, false);
 
         if (courseId == null) {
             finish();
             return;
         }
 
-        adapter = new QuestionAdapter(rows, uid, sessionId == null, readOnly,
-                question -> toggleLike(question));
+        adapter = new QuestionAdapter(rows, memos, uid, sessionId == null, readOnly,
+                question -> toggleLike(question), question -> editMemo(question));
         binding.rvQuestions.setAdapter(adapter);
 
         binding.tvSubtitle.setText(sessionId != null ? "오늘의 질문" : "지난 질문");
@@ -107,6 +116,9 @@ public class QuestionListActivity extends AppCompatActivity {
     protected void onStart() {
         super.onStart();
         listenQuestions();
+        if (!readOnly && uid != null) {
+            listenMemos();
+        }
     }
 
     @Override
@@ -115,6 +127,10 @@ public class QuestionListActivity extends AppCompatActivity {
         if (questionListener != null) {
             questionListener.remove();
             questionListener = null;
+        }
+        if (memoListener != null) {
+            memoListener.remove();
+            memoListener = null;
         }
     }
 
@@ -137,6 +153,50 @@ public class QuestionListActivity extends AppCompatActivity {
             }
             showQuestions();
         });
+    }
+
+    // 내 메모 (users/{uid}/memos/{질문})
+    private void listenMemos() {
+        memoListener = db.collection(FirestorePaths.USERS).document(uid)
+                .collection(FirestorePaths.MEMOS)
+                .addSnapshotListener((value, error) -> {
+                    if (error != null || value == null) {
+                        return;
+                    }
+                    memos.clear();
+                    for (DocumentSnapshot doc : value.getDocuments()) {
+                        memos.put(doc.getId(), doc.getString("content"));
+                    }
+                    adapter.notifyDataSetChanged();
+                });
+    }
+
+    // 비우고 저장하면 메모 삭제
+    private void editMemo(Question question) {
+        DialogMemoBinding dialogBinding = DialogMemoBinding.inflate(getLayoutInflater());
+        dialogBinding.editMemo.setText(memos.get(question.id));
+
+        DocumentReference ref = db.collection(FirestorePaths.USERS).document(uid)
+                .collection(FirestorePaths.MEMOS).document(question.id);
+
+        new MaterialAlertDialogBuilder(this)
+                .setTitle("메모")
+                .setView(dialogBinding.getRoot())
+                .setPositiveButton("저장", (dialog, which) -> {
+                    String content = Texts.of(dialogBinding.editMemo).trim();
+                    Task<Void> task;
+                    if (content.isEmpty()) {
+                        task = ref.delete();
+                    } else {
+                        Map<String, Object> memo = new HashMap<>();
+                        memo.put("content", content);
+                        task = ref.set(memo);
+                    }
+                    task.addOnFailureListener(e ->
+                            Toast.makeText(this, "메모를 저장하지 못했어요", Toast.LENGTH_SHORT).show());
+                })
+                .setNegativeButton("취소", null)
+                .show();
     }
 
     // 탭과 검색어로 거르고 정렬, 지난 질문은 최근 주차부터 주차별로
