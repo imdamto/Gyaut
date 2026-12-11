@@ -12,14 +12,15 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.gyaut.app.R;
 import com.gyaut.app.databinding.ItemQuestionBinding;
+import com.gyaut.app.databinding.ItemQuestionWeekBinding;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
-// 질문 목록 어댑터. 오늘의 질문은 올린 시각, 지난 질문은 주차와 날짜를 보여 줌
-public class QuestionAdapter extends RecyclerView.Adapter<QuestionAdapter.QuestionViewHolder> {
+// 오늘의 질문은 올린 시각, 지난 질문은 주차별로 나눠서 날짜
+public class QuestionAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
     public interface OnLikeClickListener {
         void onLikeClick(Question question);
@@ -28,16 +29,19 @@ public class QuestionAdapter extends RecyclerView.Adapter<QuestionAdapter.Questi
     private static final SimpleDateFormat CLOCK = new SimpleDateFormat("HH:mm", Locale.KOREA);
     private static final SimpleDateFormat DATE = new SimpleDateFormat("M/d", Locale.KOREA);
 
-    private final List<Question> questions;
-    private final String uid;
-    private final boolean past;      // 지난 질문 화면인지
-    private final boolean readOnly;  // 교수 화면 (공감 버튼 없음)
-    private final OnLikeClickListener listener;
-    private boolean ranked = true;   // 공감순일 때만 순위 번호
+    private static final int TYPE_WEEK = 0;
+    private static final int TYPE_QUESTION = 1;
 
-    public QuestionAdapter(List<Question> questions, String uid, boolean past, boolean readOnly,
+    private final List<Object> rows;  // Long(주차) 또는 Question
+    private final String uid;
+    private final boolean past;
+    private final boolean readOnly;  // 교수 화면
+    private final OnLikeClickListener listener;
+    private boolean ranked = true;
+
+    public QuestionAdapter(List<Object> rows, String uid, boolean past, boolean readOnly,
                            OnLikeClickListener listener) {
-        this.questions = questions;
+        this.rows = rows;
         this.uid = uid;
         this.past = past;
         this.readOnly = readOnly;
@@ -48,25 +52,46 @@ public class QuestionAdapter extends RecyclerView.Adapter<QuestionAdapter.Questi
         this.ranked = ranked;
     }
 
+    @Override
+    public int getItemViewType(int position) {
+        return rows.get(position) instanceof Long ? TYPE_WEEK : TYPE_QUESTION;
+    }
+
     @NonNull
     @Override
-    public QuestionViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        ItemQuestionBinding binding = ItemQuestionBinding.inflate(
-                LayoutInflater.from(parent.getContext()), parent, false);
-        return new QuestionViewHolder(binding);
+    public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+        LayoutInflater inflater = LayoutInflater.from(parent.getContext());
+        if (viewType == TYPE_WEEK) {
+            return new WeekViewHolder(ItemQuestionWeekBinding.inflate(inflater, parent, false));
+        }
+        return new QuestionViewHolder(ItemQuestionBinding.inflate(inflater, parent, false));
     }
 
     @Override
-    public void onBindViewHolder(@NonNull QuestionViewHolder holder, int position) {
-        holder.bind(questions.get(position), position);
+    public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
+        Object row = rows.get(position);
+        if (holder instanceof WeekViewHolder) {
+            ((WeekViewHolder) holder).binding.getRoot().setText(row + "주차");
+        } else {
+            ((QuestionViewHolder) holder).bind((Question) row, rankAt(position));
+        }
     }
 
     @Override
     public int getItemCount() {
-        return questions.size();
+        return rows.size();
     }
 
-    // 오늘의 질문: "10:47 · 3분 전", 한 시간이 넘으면 시각만
+    // 순위는 주차마다 1부터
+    private int rankAt(int position) {
+        int rank = 1;
+        for (int i = position - 1; i >= 0 && rows.get(i) instanceof Question; i--) {
+            rank++;
+        }
+        return rank;
+    }
+
+    // "10:47 · 3분 전", 한 시간이 넘으면 시각만
     private static String timeText(long time) {
         long minutes = (System.currentTimeMillis() - time) / 60000;
         String clock = CLOCK.format(new Date(time));
@@ -78,6 +103,15 @@ public class QuestionAdapter extends RecyclerView.Adapter<QuestionAdapter.Questi
         return clock;
     }
 
+    static class WeekViewHolder extends RecyclerView.ViewHolder {
+        private final ItemQuestionWeekBinding binding;
+
+        WeekViewHolder(ItemQuestionWeekBinding binding) {
+            super(binding.getRoot());
+            this.binding = binding;
+        }
+    }
+
     class QuestionViewHolder extends RecyclerView.ViewHolder {
         private final ItemQuestionBinding binding;
 
@@ -86,18 +120,18 @@ public class QuestionAdapter extends RecyclerView.Adapter<QuestionAdapter.Questi
             this.binding = binding;
         }
 
-        void bind(Question question, int position) {
+        void bind(Question question, int rank) {
             Context context = binding.getRoot().getContext();
 
             binding.tvRank.setVisibility(ranked ? View.VISIBLE : View.GONE);
-            binding.tvRank.setText(String.valueOf(position + 1));
+            binding.tvRank.setText(String.valueOf(rank));
             binding.tvContent.setText(question.content);
             binding.tvMeta.setText(past
-                    ? question.week + "주차 · " + DATE.format(new Date(question.createdAt))
+                    ? DATE.format(new Date(question.createdAt))
                     : timeText(question.createdAt));
             binding.tvAnswered.setVisibility(question.answered ? View.VISIBLE : View.GONE);
 
-            // 남의 질문에만 공감 버튼. 내 질문과 교수 화면은 숫자만
+            // 공감 버튼은 남의 질문에만
             if (readOnly || question.isMine(uid)) {
                 binding.btnLike.setVisibility(View.GONE);
                 binding.tvLikes.setVisibility(View.VISIBLE);
@@ -111,7 +145,6 @@ public class QuestionAdapter extends RecyclerView.Adapter<QuestionAdapter.Questi
             binding.tvLikes.setVisibility(View.GONE);
             binding.btnLike.setVisibility(View.VISIBLE);
             binding.btnLike.setText("나도 궁금해요 " + question.likeCount);
-            // 누른 질문은 노랗게 채움
             binding.btnLike.setBackgroundTintList(ColorStateList.valueOf(liked ? yellow : Color.TRANSPARENT));
             binding.btnLike.setStrokeColor(ColorStateList.valueOf(liked ? yellow : context.getColor(R.color.line)));
             binding.btnLike.setTextColor(context.getColor(liked ? R.color.onPrimary : R.color.text2));

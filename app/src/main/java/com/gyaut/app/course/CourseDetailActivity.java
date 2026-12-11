@@ -24,10 +24,9 @@ import com.gyaut.app.common.WindowInsetsHelper;
 import com.gyaut.app.databinding.ActivityCourseDetailBinding;
 import com.gyaut.app.question.QuestionListActivity;
 
-// 교수: 과목 하나의 상세 화면. 여기서 수업을 시작하고 끝내고, 과목을 수정·삭제함
+// 교수 과목 상세 (수업 시작·종료, 수정·삭제, 지난 질문)
 public class CourseDetailActivity extends AppCompatActivity {
 
-    // ⋮ 메뉴 항목 번호
     private static final int MENU_EDIT = 1;
     private static final int MENU_DELETE = 2;
 
@@ -37,7 +36,7 @@ public class CourseDetailActivity extends AppCompatActivity {
     private ListenerRegistration courseListener;
     private SessionStarter sessionStarter;
 
-    private Course course; // 지금 보고 있는 과목. 과목 문서가 바뀔 때마다 갱신
+    private Course course;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -71,7 +70,6 @@ public class CourseDetailActivity extends AppCompatActivity {
         courseListener.remove();
     }
 
-    // 과목 문서를 실시간으로 지켜봄 (학생 수, 수업 진행 여부, 수정한 내용이 바로 반영)
     private void listenCourse() {
         courseListener = db.collection(FirestorePaths.COURSES).document(courseId)
                 .addSnapshotListener((doc, error) -> {
@@ -95,7 +93,6 @@ public class CourseDetailActivity extends AppCompatActivity {
         binding.btnCopyCode.setEnabled(true);
     }
 
-    // ⋮ 메뉴: 수정, 삭제
     private void showMenu() {
         PopupMenu menu = new PopupMenu(this, binding.btnMore);
         menu.getMenu().add(0, MENU_EDIT, 0, "수정");
@@ -103,7 +100,7 @@ public class CourseDetailActivity extends AppCompatActivity {
         menu.setOnMenuItemClickListener(item -> {
             if (item.getItemId() == MENU_EDIT) {
                 Intent intent = new Intent(this, CreateCourseActivity.class);
-                intent.putExtra(IntentKeys.COURSE_ID, courseId); // 과목 ID를 넘기면 수정 모드
+                intent.putExtra(IntentKeys.COURSE_ID, courseId);
                 startActivity(intent);
             } else {
                 confirmDelete();
@@ -113,7 +110,7 @@ public class CourseDetailActivity extends AppCompatActivity {
         menu.show();
     }
 
-    // 지난 수업 질문 목록 화면 열기 (학생 바텀시트의 지난 질문이랑 같은 화면)
+    // 지난 질문 (읽기 전용)
     private void openQuestions() {
         Intent intent = new Intent(this, QuestionListActivity.class);
         intent.putExtra(IntentKeys.COURSE_ID, courseId);
@@ -121,7 +118,6 @@ public class CourseDetailActivity extends AppCompatActivity {
         startActivity(intent);
     }
 
-    // 수업 중이면 교탁 모드로, 아니면 수업 시작
     private void onSessionClick() {
         if (course.liveSessionId != null) {
             SessionStarter.openPodium(this, courseId, course.liveSessionId);
@@ -138,7 +134,6 @@ public class CourseDetailActivity extends AppCompatActivity {
                 .show();
     }
 
-    // 과목 문서에서 진행 중인 수업 ID를 지움 → 모든 화면에서 LIVE가 사라짐
     private void endSession() {
         db.collection(FirestorePaths.COURSES).document(courseId)
                 .update("liveSessionId", FieldValue.delete())
@@ -154,7 +149,7 @@ public class CourseDetailActivity extends AppCompatActivity {
                 .show();
     }
 
-    // 과목 문서, 내 멤버 문서, 내 과목 목록 문서를 한 번에 삭제
+    // 과목, 내 멤버, 내 과목 문서 삭제
     private void deleteCourse() {
         String uid = FirebaseAuth.getInstance().getCurrentUser().getUid();
         DocumentReference courseRef = db.collection(FirestorePaths.COURSES).document(courseId);
@@ -174,7 +169,6 @@ public class CourseDetailActivity extends AppCompatActivity {
                         Toast.makeText(this, "과목을 삭제하지 못했어요. 다시 시도해 주세요", Toast.LENGTH_LONG).show());
     }
 
-    // 참여 코드를 클립보드에 복사 (학생들에게 단톡방 등으로 보낼 때)
     private void copyCode() {
         ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
         clipboard.setPrimaryClip(ClipData.newPlainText("참여 코드", course.joinCode));

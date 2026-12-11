@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 질문 목록. 수업 중이면 오늘의 질문, 아니면 지난 질문 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -117,7 +116,7 @@
         android:layout_height="0dp"
         android:layout_weight="1">
 
-        <!-- 아래 여백은 질문하기 버튼에 마지막 카드가 가리지 않게 -->
+        <!-- 질문하기 버튼에 마지막 카드가 가리지 않게 -->
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rvQuestions"
             android:layout_width="match_parent"
@@ -139,7 +138,6 @@
             android:visibility="gone"
             tools:text="질문이 없어요" />
 
-        <!-- 오늘의 질문(학생)에서만 보임 -->
         <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
             android:id="@+id/btnWrite"
             android:layout_width="wrap_content"

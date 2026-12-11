@@ -2,8 +2,6 @@ package com.gyaut.app.course;
 
 import android.content.Context;
 import android.content.Intent;
-import android.text.Editable;
-import android.widget.EditText;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
@@ -17,6 +15,7 @@ import com.google.firebase.firestore.Query;
 import com.google.firebase.firestore.WriteBatch;
 import com.gyaut.app.common.FirestorePaths;
 import com.gyaut.app.common.IntentKeys;
+import com.gyaut.app.common.Texts;
 import com.gyaut.app.databinding.DialogStartSessionBinding;
 import com.gyaut.app.realtime.PodiumActivity;
 
@@ -25,20 +24,18 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
 
-// 수업 시작: 주차·주제를 묻고, 수업 문서를 만든 뒤 교탁 모드로 이동
-// 과목 상세 화면과 내 과목 화면(다음 수업 카드)에서 같이 씀
+// 수업 시작 (주차, 주제 입력 후 교탁 모드로). 과목 상세와 다음 수업 카드에서 같이 씀
 public class SessionStarter {
 
     private final AppCompatActivity activity;
     private final FirebaseFirestore db = FirebaseFirestore.getInstance();
-    private boolean busy; // 주차를 불러오거나 저장하는 중. 버튼을 연달아 눌러도 한 번만 진행
+    private boolean busy;  // 연달아 눌러도 한 번만
 
     public SessionStarter(AppCompatActivity activity) {
         this.activity = activity;
     }
 
-    // 마지막 수업을 찾아서 주차를 미리 채운 창을 띄움
-    // 마지막 수업이 이번 주에 있었으면 같은 주차, 아니면 다음 주차
+    // 마지막 수업이 이번 주면 같은 주차, 아니면 다음 주차를 미리 채움
     public void start(String courseId) {
         if (busy) {
             return;
@@ -54,7 +51,10 @@ public class SessionStarter {
                     long week = 1;
                     if (!snapshot.isEmpty()) {
                         DocumentSnapshot last = snapshot.getDocuments().get(0);
-                        long lastWeek = last.getLong("week");
+                        Long lastWeek = last.getLong("week");
+                        if (lastWeek == null) {
+                            lastWeek = 0L;
+                        }
                         week = isThisWeek(last.getDate("startedAt")) ? lastWeek : lastWeek + 1;
                     }
                     askSessionInfo(courseId, week);
@@ -65,7 +65,7 @@ public class SessionStarter {
                 });
     }
 
-    // 날짜가 이번 주(월요일~일요일) 안인지
+    // 이번 주(월~일)인지
     private boolean isThisWeek(Date date) {
         Calendar now = Calendar.getInstance();
         Calendar then = Calendar.getInstance();
@@ -76,7 +76,6 @@ public class SessionStarter {
                 && now.get(Calendar.WEEK_OF_YEAR) == then.get(Calendar.WEEK_OF_YEAR);
     }
 
-    // 주차와 주제를 입력받는 창
     private void askSessionInfo(String courseId, long week) {
         DialogStartSessionBinding dialogBinding = DialogStartSessionBinding.inflate(activity.getLayoutInflater());
         dialogBinding.editWeek.setText(String.valueOf(week));
@@ -85,12 +84,12 @@ public class SessionStarter {
                 .setTitle("수업 시작")
                 .setView(dialogBinding.getRoot())
                 .setPositiveButton("시작", (dialog, which) ->
-                        saveSession(courseId, textOf(dialogBinding.editWeek), textOf(dialogBinding.editTopic)))
+                        saveSession(courseId, Texts.of(dialogBinding.editWeek).trim(), Texts.of(dialogBinding.editTopic).trim()))
                 .setNegativeButton("취소", null)
                 .show();
     }
 
-    // 새 수업 문서를 만들고, 과목 문서에 진행 중인 수업 ID를 기록 → 교탁 모드로
+    // 수업 문서를 만들고 과목에 liveSessionId 기록
     private void saveSession(String courseId, String weekText, String topic) {
         if (weekText.isEmpty()) {
             Toast.makeText(activity, "주차를 입력해 주세요", Toast.LENGTH_SHORT).show();
@@ -98,7 +97,7 @@ public class SessionStarter {
         }
 
         DocumentReference courseRef = db.collection(FirestorePaths.COURSES).document(courseId);
-        DocumentReference sessionRef = courseRef.collection(FirestorePaths.SESSIONS).document(); // 새 수업 ID 자동 생성
+        DocumentReference sessionRef = courseRef.collection(FirestorePaths.SESSIONS).document();
 
         Map<String, Object> session = new HashMap<>();
         session.put("week", Long.parseLong(weekText));
@@ -123,16 +122,10 @@ public class SessionStarter {
                 });
     }
 
-    // 교탁 모드로 이동. 팀장님 화면이 과목 ID와 수업 ID를 받아서 씀
     public static void openPodium(Context context, String courseId, String sessionId) {
         Intent intent = new Intent(context, PodiumActivity.class);
         intent.putExtra(IntentKeys.COURSE_ID, courseId);
         intent.putExtra(IntentKeys.SESSION_ID, sessionId);
         context.startActivity(intent);
-    }
-
-    private String textOf(EditText editText) {
-        Editable text = editText.getText();
-        return text == null ? "" : text.toString().trim();
     }
 }

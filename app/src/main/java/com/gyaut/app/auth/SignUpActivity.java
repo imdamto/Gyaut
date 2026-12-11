@@ -2,9 +2,7 @@ package com.gyaut.app.auth;
 
 import android.content.Intent;
 import android.os.Bundle;
-import android.text.Editable;
 import android.util.Patterns;
-import android.widget.EditText;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
@@ -18,6 +16,7 @@ import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.gyaut.app.R;
 import com.gyaut.app.common.FirestorePaths;
+import com.gyaut.app.common.Texts;
 import com.gyaut.app.common.UserRole;
 import com.gyaut.app.common.WindowInsetsHelper;
 import com.gyaut.app.course.CourseListActivity;
@@ -28,7 +27,7 @@ import java.util.Map;
 
 public class SignUpActivity extends AppCompatActivity {
 
-    private static final int MIN_PASSWORD_LENGTH = 6; // Firebase 최소 길이
+    private static final int MIN_PASSWORD_LENGTH = 6;
 
     private ActivitySignUpBinding binding;
     private FirebaseAuth auth;
@@ -46,15 +45,14 @@ public class SignUpActivity extends AppCompatActivity {
         db = FirebaseFirestore.getInstance();
 
         binding.btnSignUp.setOnClickListener(v -> trySignUp());
-        binding.textGoLogin.setOnClickListener(v -> finish()); // 로그인 화면으로 돌아가기
+        binding.textGoLogin.setOnClickListener(v -> finish());
     }
 
-    // 입력값 검사 → 계정 생성 → users/{uid} 저장
     private void trySignUp() {
-        String name = textOf(binding.editName).trim();
-        String email = textOf(binding.editEmail).trim();
-        String password = textOf(binding.editPassword);
-        String confirm = textOf(binding.editPasswordConfirm);
+        String name = Texts.of(binding.editName).trim();
+        String email = Texts.of(binding.editEmail).trim();
+        String password = Texts.of(binding.editPassword);
+        String confirm = Texts.of(binding.editPasswordConfirm);
 
         binding.inputName.setError(null);
         binding.inputEmail.setError(null);
@@ -82,13 +80,12 @@ public class SignUpActivity extends AppCompatActivity {
             return;
         }
 
-        // 선택된 버튼으로 역할 결정
         String role = binding.toggleRole.getCheckedButtonId() == R.id.btnRoleProfessor
                 ? UserRole.PROFESSOR : UserRole.STUDENT;
 
         setLoading(true);
 
-        // 계정은 만들어졌는데 정보 저장만 실패해서 다시 누른 경우 → 저장만 다시 시도
+        // 계정은 만들어졌는데 정보 저장만 실패했던 경우 저장만 다시
         FirebaseUser current = auth.getCurrentUser();
         if (current != null && email.equals(current.getEmail())) {
             saveUser(current.getUid(), name, email, role);
@@ -108,7 +105,6 @@ public class SignUpActivity extends AppCompatActivity {
                 });
     }
 
-    // users/{uid} 문서에 이름·이메일·역할 저장
     private void saveUser(String uid, String name, String email, String role) {
         Map<String, Object> user = new HashMap<>();
         user.put("name", name);
@@ -125,7 +121,7 @@ public class SignUpActivity extends AppCompatActivity {
                 });
     }
 
-    // 과목 목록으로 이동하면서 로그인·회원가입 화면은 모두 닫음
+    // 로그인, 회원가입 화면은 모두 닫음
     private void goCourseList() {
         Intent intent = new Intent(this, CourseListActivity.class);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
@@ -147,11 +143,6 @@ public class SignUpActivity extends AppCompatActivity {
         if (e instanceof FirebaseNetworkException) {
             return "인터넷 연결을 확인해 주세요";
         }
-        return "가입에 실패했어요: " + e.getMessage();
-    }
-
-    private String textOf(EditText editText) {
-        Editable text = editText.getText();
-        return text == null ? "" : text.toString();
+        return "가입에 실패했어요";
     }
 }

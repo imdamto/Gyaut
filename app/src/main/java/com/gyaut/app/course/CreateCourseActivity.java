@@ -3,10 +3,8 @@ package com.gyaut.app.course;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.os.Bundle;
-import android.text.Editable;
 import android.view.View;
 import android.widget.Button;
-import android.widget.EditText;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
@@ -23,38 +21,35 @@ import com.google.firebase.firestore.WriteBatch;
 import com.gyaut.app.R;
 import com.gyaut.app.common.FirestorePaths;
 import com.gyaut.app.common.IntentKeys;
+import com.gyaut.app.common.Texts;
 import com.gyaut.app.common.UserRole;
 import com.gyaut.app.common.WindowInsetsHelper;
 import com.gyaut.app.databinding.ActivityCreateCourseBinding;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Calendar;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
 
-// 교수: 과목을 만들거나(개설) 고치는(수정) 화면. 과목 ID를 받으면 수정 모드
+// 과목 개설, 수정 화면. 과목 ID를 받으면 수정
 public class CreateCourseActivity extends AppCompatActivity {
 
-    private static final String[] DAY_NAMES = {"월", "화", "수", "목", "금"};
-    // 참여 코드에 쓰는 글자. 헷갈리기 쉬운 I, O, 0, 1은 뺌
+    // 참여 코드 글자 (헷갈리는 I, O, 0, 1 제외)
     private static final String CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     private static final int CODE_LENGTH = 6;
 
     private ActivityCreateCourseBinding binding;
     private FirebaseFirestore db;
     private String uid;
-    private String editCourseId; // 수정할 과목 ID. 새로 만들 때는 null
+    private String editCourseId;  // 개설할 때는 null
 
-    // 요일 순서(월~금)대로 묶어 둔 화면 요소와, 요일마다 고른 시간
+    // 월~금 순서
     private int[] dayButtonIds;
     private View[] timeRows;
     private Button[] timeButtons;
-    private final int[] hours = {9, 9, 9, 9, 9};
-    private final int[] minutes = {0, 0, 0, 0, 0};
+    private final int[] starts = {540, 540, 540, 540, 540};  // 시작 시각 (분, 540 = 09:00)
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -72,12 +67,18 @@ public class CreateCourseActivity extends AppCompatActivity {
         timeButtons = new Button[]{binding.btnTimeMon, binding.btnTimeTue, binding.btnTimeWed,
                 binding.btnTimeThu, binding.btnTimeFri};
 
-        for (int i = 0; i < DAY_NAMES.length; i++) {
-            int day = i; // 람다 안에서 쓰려면 값이 바뀌지 않는 변수여야 함
+        for (int i = 0; i < timeButtons.length; i++) {
+            int day = i;
             timeButtons[i].setOnClickListener(v -> pickTime(day));
         }
 
-        // 요일을 고르거나 풀면 그 요일의 시간 줄을 보이거나 숨김
+        binding.toggleLength.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
+            if (checkedId == R.id.btnLengthCustom) {
+                binding.inputLength.setVisibility(isChecked ? View.VISIBLE : View.GONE);
+            }
+        });
+
+        // 고른 요일의 시간 줄만 보이게
         binding.toggleDay.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
             for (int i = 0; i < dayButtonIds.length; i++) {
                 if (dayButtonIds[i] == checkedId) {
@@ -93,25 +94,38 @@ public class CreateCourseActivity extends AppCompatActivity {
             binding.btnCreate.setText("저장하기");
             loadCourse();
         } else {
-            binding.editSemester.setText(defaultSemester());
+            showDefaultSemester();
         }
 
         binding.btnCreate.setOnClickListener(v -> tryCreate());
         binding.btnBack.setOnClickListener(v -> finish());
     }
 
-    // 오늘 날짜로 학기 미리 채우기 (3~8월은 1학기, 9~12월은 2학기, 1~2월은 전년도 2학기)
-    private String defaultSemester() {
+    // 3~8월 1학기, 9~12월 2학기, 1~2월 전년도 2학기
+    private void showDefaultSemester() {
         Calendar now = Calendar.getInstance();
         int year = now.get(Calendar.YEAR);
-        int month = now.get(Calendar.MONTH) + 1; // MONTH는 0부터 시작
+        int month = now.get(Calendar.MONTH) + 1;
         if (month <= 2) {
-            return (year - 1) + "년 2학기";
+            year--;
         }
-        return year + "년 " + (month <= 8 ? 1 : 2) + "학기";
+        binding.editYear.setText(String.valueOf(year));
+        binding.editTerm.setText(month >= 3 && month <= 8 ? "1" : "2");
     }
 
-    // 수정 모드: 과목의 지금 값을 입력칸에 채움
+    // "2026년 2학기"에서 숫자만 꺼내 칸에 채움
+    private void showSemester(String semester) {
+        if (semester == null) {
+            return;
+        }
+        String[] numbers = semester.replaceAll("[^0-9]+", " ").trim().split(" ");
+        if (numbers.length == 2) {
+            binding.editYear.setText(numbers[0]);
+            binding.editTerm.setText(numbers[1]);
+        }
+    }
+
+    // 수정: 지금 값을 입력칸에 채움
     private void loadCourse() {
         binding.btnCreate.setEnabled(false);
         db.collection(FirestorePaths.COURSES).document(editCourseId)
@@ -120,7 +134,7 @@ public class CreateCourseActivity extends AppCompatActivity {
                     Course course = Course.from(doc);
                     binding.editCourseName.setText(course.name);
                     binding.editSection.setText(course.section);
-                    binding.editSemester.setText(doc.getString("semester"));
+                    showSemester(doc.getString("semester"));
                     showSchedule(course.schedule);
                     binding.btnCreate.setEnabled(true);
                 })
@@ -130,72 +144,101 @@ public class CreateCourseActivity extends AppCompatActivity {
                 });
     }
 
-    // ["월 09:00", "수 10:30"] → 요일 버튼을 선택하고 시간 버튼에 그 시간 표시
     private void showSchedule(List<String> schedule) {
         if (schedule == null) {
             return;
         }
         boolean hasMonday = false;
         for (String item : schedule) {
-            int day = Arrays.asList(DAY_NAMES).indexOf(item.substring(0, 1));
-            hours[day] = Integer.parseInt(item.substring(2, 4));
-            minutes[day] = Integer.parseInt(item.substring(5, 7));
-            timeButtons[day].setText(timeText(day));
+            int day = Course.dayOf(item);
+            starts[day] = Course.startOf(item);
+            timeButtons[day].setText(Course.clock(starts[day]));
+            checkLength(Course.endOf(item) - starts[day]);
             binding.toggleDay.check(dayButtonIds[day]);
             if (day == 0) {
                 hasMonday = true;
             }
         }
-        // 월요일은 처음부터 선택돼 있으니, 시간표에 없으면 풀어 줌
+        // 월요일은 기본 선택이라 시간표에 없으면 해제
         if (!hasMonday && !schedule.isEmpty()) {
             binding.toggleDay.uncheck(R.id.btnDayMon);
         }
     }
 
-    // 시계 창을 띄워서 그 요일의 시작 시간 고르기
     private void pickTime(int day) {
         MaterialTimePicker picker = new MaterialTimePicker.Builder()
                 .setTimeFormat(TimeFormat.CLOCK_24H)
-                .setHour(hours[day])
-                .setMinute(minutes[day])
-                .setTitleText(DAY_NAMES[day] + "요일 시작 시간")
+                .setHour(starts[day] / 60)
+                .setMinute(starts[day] % 60)
+                .setTitleText(Course.DAYS.charAt(day) + "요일 시작 시간")
                 .build();
         picker.addOnPositiveButtonClickListener(v -> {
-            hours[day] = picker.getHour();
-            minutes[day] = picker.getMinute();
-            timeButtons[day].setText(timeText(day));
+            starts[day] = picker.getHour() * 60 + picker.getMinute();
+            timeButtons[day].setText(Course.clock(starts[day]));
         });
         picker.show(getSupportFragmentManager(), "time");
     }
 
-    private String timeText(int day) {
-        return String.format(Locale.KOREA, "%02d:%02d", hours[day], minutes[day]);
+    // 직접 입력 칸이 비어 있으면 0
+    private int selectedLength() {
+        int checked = binding.toggleLength.getCheckedButtonId();
+        if (checked == R.id.btnLength75) {
+            return 75;
+        }
+        if (checked == R.id.btnLength110) {
+            return 110;
+        }
+        String text = Texts.of(binding.editLength).trim();
+        return text.isEmpty() ? 0 : Integer.parseInt(text);
     }
 
-    // 입력값 검사 → (개설) 안 겹치는 참여 코드 찾기 → 저장 / (수정) 바로 저장
+    private void checkLength(int length) {
+        if (length == 75) {
+            binding.toggleLength.check(R.id.btnLength75);
+        } else if (length == 110) {
+            binding.toggleLength.check(R.id.btnLength110);
+        } else {
+            binding.toggleLength.check(R.id.btnLengthCustom);
+            binding.editLength.setText(String.valueOf(length));
+        }
+    }
+
     private void tryCreate() {
-        String name = textOf(binding.editCourseName).trim();
-        String section = textOf(binding.editSection).trim();
-        String semester = textOf(binding.editSemester).trim();
+        String name = Texts.of(binding.editCourseName).trim();
+        String section = Texts.of(binding.editSection).trim();
+        String year = Texts.of(binding.editYear).trim();
+        String term = Texts.of(binding.editTerm).trim();
 
         binding.inputCourseName.setError(null);
-        binding.inputSemester.setError(null);
+        binding.inputYear.setError(null);
+        binding.inputTerm.setError(null);
+        binding.inputLength.setError(null);
 
         if (name.isEmpty()) {
             binding.inputCourseName.setError("과목명을 입력해 주세요");
             return;
         }
-        if (semester.isEmpty()) {
-            binding.inputSemester.setError("학기를 입력해 주세요");
+        if (year.length() != 4) {
+            binding.inputYear.setError("연도 4자리");
+            return;
+        }
+        if (!term.equals("1") && !term.equals("2")) {
+            binding.inputTerm.setError("1 또는 2");
+            return;
+        }
+        String semester = year + "년 " + term + "학기";
+
+        int length = selectedLength();
+        if (length < 10) {
+            binding.inputLength.setError("10분 이상 입력해 주세요");
             return;
         }
 
-        // 고른 요일만 요일 순서대로 담기. 예: ["월 09:00", "수 10:30"]
         List<Integer> checkedIds = binding.toggleDay.getCheckedButtonIds();
         List<String> schedule = new ArrayList<>();
-        for (int i = 0; i < DAY_NAMES.length; i++) {
+        for (int i = 0; i < dayButtonIds.length; i++) {
             if (checkedIds.contains(dayButtonIds[i])) {
-                schedule.add(DAY_NAMES[i] + " " + timeText(i));
+                schedule.add(Course.scheduleItem(i, starts[i], length));
             }
         }
 
@@ -217,7 +260,7 @@ public class CreateCourseActivity extends AppCompatActivity {
         findUnusedCode(course);
     }
 
-    // 수정 모드: 입력칸에 있는 값만 바꿈. 참여 코드, 학생 수, 진행 중인 수업은 그대로
+    // 수정: 참여 코드, 학생 수, 진행 중인 수업은 그대로
     private void updateCourse(String name, String section, String semester, List<String> schedule) {
         Map<String, Object> changes = new HashMap<>();
         changes.put("name", name);
@@ -235,7 +278,7 @@ public class CreateCourseActivity extends AppCompatActivity {
                 .addOnFailureListener(e -> fail());
     }
 
-    // 무작위 코드를 만들고, 이미 그 코드를 쓰는 과목이 있으면 다시 만듦
+    // 이미 쓰는 코드면 다시 만듦
     private void findUnusedCode(Map<String, Object> course) {
         String code = randomCode();
         db.collection(FirestorePaths.COURSES)
@@ -262,26 +305,24 @@ public class CreateCourseActivity extends AppCompatActivity {
         return code.toString();
     }
 
-    // 과목, 멤버(교수 본인), 내 과목 목록을 한 번에 저장
+    // 과목, 교수 멤버, 내 과목 목록을 한 번에 저장
     private void saveCourse(Map<String, Object> course, String code) {
-        DocumentReference courseRef = db.collection(FirestorePaths.COURSES).document(); // 새 문서 ID 자동 생성
+        DocumentReference courseRef = db.collection(FirestorePaths.COURSES).document();
 
         Map<String, Object> member = new HashMap<>();
         member.put("role", UserRole.PROFESSOR);
 
-        // batch: 세 문서가 전부 저장되거나 전부 실패하게 묶음
         WriteBatch batch = db.batch();
         batch.set(courseRef, course);
         batch.set(courseRef.collection(FirestorePaths.MEMBERS).document(uid), member);
         batch.set(db.collection(FirestorePaths.USERS).document(uid)
-                .collection(FirestorePaths.MY_COURSES).document(courseRef.getId()), new HashMap<>()); // 문서 ID(과목 ID)만 있으면 됨
+                .collection(FirestorePaths.MY_COURSES).document(courseRef.getId()), new HashMap<>());
 
         batch.commit()
                 .addOnSuccessListener(unused -> showCode(code))
                 .addOnFailureListener(e -> fail());
     }
 
-    // 만든 참여 코드를 보여 주고 화면 닫기
     private void showCode(String code) {
         new MaterialAlertDialogBuilder(this)
                 .setTitle("과목을 만들었어요")
@@ -313,10 +354,5 @@ public class CreateCourseActivity extends AppCompatActivity {
         } else {
             binding.btnCreate.setText(editing ? "저장하기" : "개설하기");
         }
-    }
-
-    private String textOf(EditText editText) {
-        Editable text = editText.getText();
-        return text == null ? "" : text.toString();
     }
 }
