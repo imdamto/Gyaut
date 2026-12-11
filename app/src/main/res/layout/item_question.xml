@@ -10,84 +10,159 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal">
+        android:orientation="vertical">
 
-        <TextView
-            android:id="@+id/tvRank"
-            android:layout_width="28dp"
-            android:layout_height="wrap_content"
-            android:textColor="@color/primary"
-            android:textSize="16sp"
-            android:textStyle="bold"
-            tools:text="1" />
-
+        <!-- 순위, 시각, 답변 완료 -->
         <LinearLayout
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical">
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
             <TextView
-                android:id="@+id/tvContent"
-                android:layout_width="match_parent"
+                android:id="@+id/tvRank"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:lineSpacingExtra="4dp"
-                android:textColor="@color/text"
-                android:textSize="16sp"
-                tools:text="RecyclerView에서 notifyDataSetChanged를 자주 부르면 안 좋은가요?" />
+                android:layout_marginEnd="8dp"
+                android:textColor="@color/primary"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                tools:text="1" />
+
+            <TextView
+                android:id="@+id/tvMeta"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:textColor="@color/text2"
+                android:textSize="13sp"
+                tools:text="10:47 · 3분 전 · 내 질문" />
+
+            <TextView
+                android:id="@+id/tvAnswered"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="답변 완료"
+                android:textColor="@color/primary"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:visibility="gone"
+                tools:visibility="visible" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvContent"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:lineSpacingExtra="4dp"
+            android:textColor="@color/text"
+            android:textSize="16sp"
+            tools:text="RecyclerView에서 notifyDataSetChanged를 자주 부르면 안 좋은가요?" />
+
+        <LinearLayout
+            android:id="@+id/layoutMemo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_memo"
+            android:clickable="true"
+            android:focusable="true"
+            android:foreground="?attr/selectableItemBackground"
+            android:orientation="vertical"
+            android:padding="12dp"
+            android:visibility="gone"
+            tools:visibility="visible">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
                 <TextView
-                    android:id="@+id/tvMeta"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
+                    android:text="메모"
                     android:textColor="@color/text2"
-                    android:textSize="13sp"
-                    tools:text="10:47 · 3분 전" />
-
-                <TextView
-                    android:id="@+id/tvAnswered"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="10dp"
-                    android:text="답변 완료"
-                    android:textColor="@color/primary"
                     android:textSize="12sp"
-                    android:textStyle="bold"
-                    android:visibility="gone"
-                    tools:visibility="visible" />
+                    android:textStyle="bold" />
 
-                <TextView
-                    android:id="@+id/tvLikes"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:textColor="@color/text2"
-                    android:textSize="13sp"
-                    android:visibility="gone"
-                    tools:text="궁금해요 3" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnLike"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:minWidth="0dp"
-                    android:minHeight="36dp"
-                    android:paddingStart="12dp"
-                    android:paddingEnd="12dp"
-                    android:textSize="13sp"
-                    app:cornerRadius="50dp"
-                    tools:text="나도 궁금해요 3" />
+                <ImageView
+                    android:layout_width="14dp"
+                    android:layout_height="14dp"
+                    android:contentDescription="메모 수정"
+                    android:src="@drawable/ic_edit" />
             </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvMemo"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:lineSpacingExtra="3dp"
+                android:textColor="@color/text"
+                android:textSize="14sp"
+                tools:text="어댑터에 바뀐 위치만 알려 주는 게 낫다고 하심" />
+        </LinearLayout>
+
+        <!-- 공감, 메모 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:gravity="center_vertical"
+            android:minHeight="36dp"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/tvLikes"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/text2"
+                android:textSize="13sp"
+                android:visibility="gone"
+                tools:text="궁금해요 3" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnLike"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minWidth="0dp"
+                android:minHeight="36dp"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:textSize="13sp"
+                app:cornerRadius="50dp"
+                tools:text="나도 궁금해요 3" />
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnMemo"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minWidth="0dp"
+                android:minHeight="36dp"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
+                android:text="메모"
+                android:textColor="@color/text2"
+                android:textSize="13sp"
+                app:icon="@drawable/ic_edit"
+                app:iconPadding="4dp"
+                app:iconSize="16dp"
+                app:iconTint="@color/text2" />
         </LinearLayout>
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>
