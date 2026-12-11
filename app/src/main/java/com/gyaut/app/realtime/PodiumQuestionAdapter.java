@@ -27,7 +27,6 @@ public class PodiumQuestionAdapter extends RecyclerView.Adapter<PodiumQuestionAd
         void onHideClick(PodiumQuestion question);
         void onWarningClick(PodiumQuestion question);
         void onDeleteClick(PodiumQuestion question);
-        void onAnswerClick(PodiumQuestion question);
     }
 
     public PodiumQuestionAdapter(
@@ -131,10 +130,7 @@ public class PodiumQuestionAdapter extends RecyclerView.Adapter<PodiumQuestionAd
                                 question.warned ? "경고 완료" : "경고 부여")
                         .setEnabled(!question.warned);
 
-                // 질문 삭제 및 답변 작성 메뉴 추가
                 menu.getMenu().add(0, 3, 2, "질문 삭제");
-
-                menu.getMenu().add(0, 4, 3, "답변 작성");
 
                 // 선택된 메뉴 ID에 따라 Activity의 콜백 호출
                 menu.setOnMenuItemClickListener(item -> {
@@ -150,10 +146,6 @@ public class PodiumQuestionAdapter extends RecyclerView.Adapter<PodiumQuestionAd
 
                         case 3:
                             actionListener.onDeleteClick(question);
-                            return true;
-
-                        case 4:
-                            actionListener.onAnswerClick(question);
                             return true;
                     }
 

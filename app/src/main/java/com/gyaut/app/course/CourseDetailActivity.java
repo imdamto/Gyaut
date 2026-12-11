@@ -22,7 +22,7 @@ import com.gyaut.app.common.FirestorePaths;
 import com.gyaut.app.common.IntentKeys;
 import com.gyaut.app.common.WindowInsetsHelper;
 import com.gyaut.app.databinding.ActivityCourseDetailBinding;
-import com.gyaut.app.question.Question_history_studentActivity;
+import com.gyaut.app.question.QuestionListActivity;
 
 // 교수: 과목 하나의 상세 화면. 여기서 수업을 시작하고 끝내고, 과목을 수정·삭제함
 public class CourseDetailActivity extends AppCompatActivity {
@@ -115,8 +115,9 @@ public class CourseDetailActivity extends AppCompatActivity {
 
     // 지난 수업 질문 목록 화면 열기 (학생 바텀시트의 지난 질문이랑 같은 화면)
     private void openQuestions() {
-        Intent intent = new Intent(this, Question_history_studentActivity.class);
+        Intent intent = new Intent(this, QuestionListActivity.class);
         intent.putExtra(IntentKeys.COURSE_ID, courseId);
+        intent.putExtra(IntentKeys.READ_ONLY, true);
         startActivity(intent);
     }
 
