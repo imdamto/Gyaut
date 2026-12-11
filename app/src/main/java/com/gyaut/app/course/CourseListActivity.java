@@ -8,7 +8,6 @@ import android.widget.Toast;
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.PopupMenu;
-import com.gyaut.app.question.Question_history_studentActivity;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
@@ -29,7 +28,7 @@ import com.gyaut.app.common.WindowInsetsHelper;
 import com.gyaut.app.databinding.ActivityCourseListBinding;
 import com.gyaut.app.databinding.SheetCourseBinding;
 import com.gyaut.app.realtime.ClassActivity;
-import com.gyaut.app.question.Question_list_studentActivity;
+import com.gyaut.app.question.QuestionListActivity;
 
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -128,29 +127,16 @@ public class CourseListActivity extends AppCompatActivity {
     }
 
     // ⋮ 메뉴. 지금은 로그아웃 하나
-// 더보기 메뉴
     private void showMenu() {
         PopupMenu menu = new PopupMenu(this, binding.btnMore);
-
-        // 학생 역할이 확인된 경우에만 내 질문 목록 표시
-        if (binding.btnAdd.isEnabled() && !professor) {
-            menu.getMenu().add(0, 1, 0, "내 질문 목록");
-        }
-        menu.getMenu().add(0, 2, 1, "로그아웃");
+        menu.getMenu().add("로그아웃");
         menu.setOnMenuItemClickListener(item -> {
-            switch (item.getItemId()) {
-                case 1:
-                    startActivity(new Intent(
-                            this, Question_list_studentActivity.class));
-                    return true;
-                case 2:
-                    confirmLogout();
-                    return true;
-            }
-            return false;
+            confirmLogout();
+            return true;
         });
         menu.show();
     }
+
     // 과목 카드를 눌렀을 때. 교수는 과목 상세 화면, 학생은 과목 정보 바텀시트
     private void openCourse(Course course) {
         if (professor) {
@@ -187,16 +173,11 @@ public class CourseListActivity extends AppCompatActivity {
             }
         }
 
-        // 지난 질문 목록 화면으로 이동
+        // 지난 질문 (수업 id 없이 열면 지난 질문 전체)
         sheetBinding.btnSheetQuestions.setOnClickListener(v -> {
-
             sheet.dismiss();
-
-            Intent intent = new Intent(
-                    this, Question_history_studentActivity.class);
-
+            Intent intent = new Intent(this, QuestionListActivity.class);
             intent.putExtra(IntentKeys.COURSE_ID, course.id);
-
             startActivity(intent);
         });
 

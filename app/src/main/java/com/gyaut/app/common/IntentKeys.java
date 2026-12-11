@@ -5,6 +5,7 @@ public final class IntentKeys {
     public static final String COURSE_ID = "courseId";
     public static final String COURSE_NAME = "courseName";
     public static final String SESSION_ID = "sessionId";
+    public static final String READ_ONLY = "readOnly";
 
     private IntentKeys() {}
 }

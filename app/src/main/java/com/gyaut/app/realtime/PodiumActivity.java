@@ -9,7 +9,6 @@ import android.widget.Toast;
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;   // ← 추가
-import android.content.Intent;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.gyaut.app.common.FirestorePaths;
 import com.gyaut.app.common.IntentKeys;
@@ -23,8 +22,6 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import android.util.Log;
 import androidx.appcompat.app.AlertDialog;
 import com.google.firebase.firestore.DocumentReference;
-import com.gyaut.app.question.AnswerWriteActivity;
-import com.gyaut.app.question.Question;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -105,20 +102,6 @@ public class PodiumActivity extends AppCompatActivity {
                     // 삭제 전 확인창 표시
                     public void onDeleteClick(PodiumQuestion question) {
                         showDeleteDialog(question);
-                    }
-
-                    @Override
-                    // 선택한 질문의 답변 작성 화면으로 이동
-                    public void onAnswerClick(PodiumQuestion question) {
-                        Intent intent = new Intent(
-                                PodiumActivity.this,
-                                AnswerWriteActivity.class);
-
-                        // 답변 작성에 필요한 과목 ID와 질문 ID 전달
-                        intent.putExtra("courseId", courseId);
-                        intent.putExtra("questionId", question.id);
-
-                        startActivity(intent);
                     }
                 }
         );
@@ -381,7 +364,7 @@ public class PodiumActivity extends AppCompatActivity {
     private void markAnswered(PodiumQuestion question) {
         db.collection(FirestorePaths.COURSES).document(courseId)
                 .collection(FirestorePaths.QUESTIONS).document(question.id)
-                .update("answered", true, "answeredAt", FieldValue.serverTimestamp())
+                .update("answered", true)
                 .addOnFailureListener(e ->
                         Toast.makeText(this, "저장 실패: " + e.getMessage(), Toast.LENGTH_SHORT).show());
     }

@@ -1,175 +1,121 @@
 package com.gyaut.app.question;
 
+import android.content.Context;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.TextView;
-import android.widget.Button;
-import com.google.firebase.auth.FirebaseAuth;
+
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
+
 import com.gyaut.app.R;
+import com.gyaut.app.databinding.ItemQuestionBinding;
 
+import java.text.SimpleDateFormat;
+import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 
-public class QuestionAdapter extends
-        RecyclerView.Adapter<QuestionAdapter.QuestionViewHolder> {
+// 질문 목록 어댑터. 오늘의 질문은 올린 시각, 지난 질문은 주차와 날짜를 보여 줌
+public class QuestionAdapter extends RecyclerView.Adapter<QuestionAdapter.QuestionViewHolder> {
 
-    // 질문 데이터 목록
-    private List<Question> questionList;
-    private boolean isProfessor;
-    public QuestionAdapter(
-            List<Question> questionList,
-            OnQuestionClickListener listener,
-            boolean isProfessor) {
+    public interface OnLikeClickListener {
+        void onLikeClick(Question question);
+    }
 
-        this.questionList = questionList;
+    private static final SimpleDateFormat CLOCK = new SimpleDateFormat("HH:mm", Locale.KOREA);
+    private static final SimpleDateFormat DATE = new SimpleDateFormat("M/d", Locale.KOREA);
+
+    private final List<Question> questions;
+    private final String uid;
+    private final boolean past;      // 지난 질문 화면인지
+    private final boolean readOnly;  // 교수 화면 (공감 버튼 없음)
+    private final OnLikeClickListener listener;
+    private boolean ranked = true;   // 공감순일 때만 순위 번호
+
+    public QuestionAdapter(List<Question> questions, String uid, boolean past, boolean readOnly,
+                           OnLikeClickListener listener) {
+        this.questions = questions;
+        this.uid = uid;
+        this.past = past;
+        this.readOnly = readOnly;
         this.listener = listener;
-        this.isProfessor = isProfessor;
-    }
-    public interface OnQuestionClickListener {
-        default void onDeleteClick(Question question) {}
-        default void onHideClick(Question question) {}
-        default void onLikeClick(Question question) {
-        }
-        default void onWarningClick(Question question) {
-
-        }
-        default void onAnswerClick(Question question) {
-        }
     }
 
-    private OnQuestionClickListener listener;
-    // 질문 하나의 화면 생성
+    public void setRanked(boolean ranked) {
+        this.ranked = ranked;
+    }
+
     @NonNull
     @Override
-    public QuestionViewHolder onCreateViewHolder(
-            @NonNull ViewGroup parent, int viewType) {
-
-        View view = LayoutInflater.from(parent.getContext())
-                .inflate(R.layout.item_question, parent, false);
-
-        return new QuestionViewHolder(view);
+    public QuestionViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+        ItemQuestionBinding binding = ItemQuestionBinding.inflate(
+                LayoutInflater.from(parent.getContext()), parent, false);
+        return new QuestionViewHolder(binding);
     }
 
-    // 질문 데이터를 화면에 연결
     @Override
-    public void onBindViewHolder(
-            @NonNull QuestionViewHolder holder, int position) {
-
-        Question question = questionList.get(position);
-
-        holder.textContent.setText(question.content);
-
-        holder.textTopic.setText(
-                question.week + "주차 · " + question.topic);
-
-        holder.textLikeCount.setText(
-                "나도 궁금해요" + question.likeCount + "명");
-        boolean isVisible = "visible".equals(question.status);
-        holder.textStatus.setText(isVisible ? "공개" : "숨김");
-
-        // 삭제 버튼 클릭
-        if (isProfessor) {
-            holder.buttonHide.setVisibility(View.VISIBLE);
-            holder.buttonWarning.setVisibility(View.VISIBLE);
-            holder.buttonDelete.setVisibility(View.VISIBLE);
-            // 질문 상태에 따라 버튼 이름 변경
-            holder.buttonHide.setText(isVisible ? "숨김" : "공개");
-
-            holder.buttonWarning.setText(
-                    question.warned ? "경고 완료" : "경고");
-
-            holder.buttonWarning.setEnabled(!question.warned);
-            holder.buttonDelete.setText("삭제");
-
-            holder.buttonHide.setOnClickListener(
-                    v -> listener.onHideClick(question));
-            holder.buttonDelete.setOnClickListener(
-                    v -> listener.onDeleteClick(question));
-            holder.buttonWarning.setOnClickListener(
-                    v -> listener.onWarningClick(question));
-            holder.buttonAnswer.setText("답변 작성");
-            holder.buttonLike.setVisibility(View.GONE);
-        } else {
-
-            // 교수용 버튼 숨기기
-            holder.buttonHide.setVisibility(View.GONE);
-            holder.buttonWarning.setVisibility(View.GONE);
-            holder.buttonDelete.setVisibility(View.GONE);
-            // 학생용 버튼 표시
-            holder.buttonLike.setVisibility(View.VISIBLE);
-            holder.buttonAnswer.setText("답변 보기");
-
-            // 현재 로그인한 사용자와 질문 작성자의 UID 비교
-            String uid = FirebaseAuth.getInstance().getUid();
-            boolean isMyQuestion = uid != null
-                    && uid.equals(question.authorUid);
-
-            // 로그인한 학생이 다른 사람의 질문에만 공감할 수 있도록 버튼 설정
-            holder.buttonLike.setEnabled(uid != null && !isMyQuestion);
-
-            // 현재 사용자가 이미 공감한 질문인지 확인
-            boolean isLiked =
-                    uid != null &&
-                            question.likedUsers != null &&
-                            question.likedUsers.contains(uid);
-
-            // 공감 여부에 따라 버튼 이름 변경
-            // 본인 질문은 내 질문으로 표시하고 다른 질문은 공감 상태에 따라 문구 변경
-            if (isMyQuestion) {
-                holder.buttonLike.setText("내 질문");
-            } else {
-                holder.buttonLike.setText(
-                        isLiked ? "궁금해요 취소" : "나도 궁금해요");
-            }
-            // 기존 공감 기능 연결
-            holder.buttonLike.setOnClickListener(v -> {
-                if (listener != null) {
-                    listener.onLikeClick(question);
-                }
-            });
-        }
-        holder.buttonAnswer.setOnClickListener(v -> {
-            if (listener != null) {
-                listener.onAnswerClick(question);
-            }
-        });
+    public void onBindViewHolder(@NonNull QuestionViewHolder holder, int position) {
+        holder.bind(questions.get(position), position);
     }
 
-    // 전체 질문 개수 반환
     @Override
     public int getItemCount() {
-        return questionList.size();
+        return questions.size();
     }
 
-    // item_question.xml의 요소 관리
-    public static class QuestionViewHolder
-            extends RecyclerView.ViewHolder {
+    // 오늘의 질문: "10:47 · 3분 전", 한 시간이 넘으면 시각만
+    private static String timeText(long time) {
+        long minutes = (System.currentTimeMillis() - time) / 60000;
+        String clock = CLOCK.format(new Date(time));
+        if (minutes < 1) {
+            return clock + " · 방금";
+        } else if (minutes < 60) {
+            return clock + " · " + minutes + "분 전";
+        }
+        return clock;
+    }
 
-        TextView textTopic;
-        TextView textContent;
-        TextView textLikeCount;
-        TextView textStatus;
+    class QuestionViewHolder extends RecyclerView.ViewHolder {
+        private final ItemQuestionBinding binding;
 
-        Button buttonHide;
-        Button buttonWarning;
-        Button buttonDelete;
-        Button buttonAnswer;
-        Button buttonLike;
-        public QuestionViewHolder(@NonNull View itemView) {
-            super(itemView);
+        QuestionViewHolder(ItemQuestionBinding binding) {
+            super(binding.getRoot());
+            this.binding = binding;
+        }
 
-            textTopic = itemView.findViewById(R.id.textTopic);
-            textContent = itemView.findViewById(R.id.textContent);
-            textLikeCount = itemView.findViewById(R.id.textLikeCount);
-            textStatus = itemView.findViewById(R.id.textStatus);
+        void bind(Question question, int position) {
+            Context context = binding.getRoot().getContext();
 
-            buttonHide = itemView.findViewById(R.id.buttonHide);
-            buttonWarning = itemView.findViewById(R.id.buttonWarning);
-            buttonDelete = itemView.findViewById(R.id.buttonDelete);
-            buttonAnswer = itemView.findViewById(R.id.buttonAnswer);
-            buttonLike = itemView.findViewById(R.id.buttonLike);
+            binding.tvRank.setVisibility(ranked ? View.VISIBLE : View.GONE);
+            binding.tvRank.setText(String.valueOf(position + 1));
+            binding.tvContent.setText(question.content);
+            binding.tvMeta.setText(past
+                    ? question.week + "주차 · " + DATE.format(new Date(question.createdAt))
+                    : timeText(question.createdAt));
+            binding.tvAnswered.setVisibility(question.answered ? View.VISIBLE : View.GONE);
+
+            // 남의 질문에만 공감 버튼. 내 질문과 교수 화면은 숫자만
+            if (readOnly || question.isMine(uid)) {
+                binding.btnLike.setVisibility(View.GONE);
+                binding.tvLikes.setVisibility(View.VISIBLE);
+                binding.tvLikes.setText((question.isMine(uid) ? "내 질문 · " : "")
+                        + "궁금해요 " + question.likeCount);
+                return;
+            }
+
+            boolean liked = question.likedBy(uid);
+            int yellow = context.getColor(R.color.primary);
+            binding.tvLikes.setVisibility(View.GONE);
+            binding.btnLike.setVisibility(View.VISIBLE);
+            binding.btnLike.setText("나도 궁금해요 " + question.likeCount);
+            // 누른 질문은 노랗게 채움
+            binding.btnLike.setBackgroundTintList(ColorStateList.valueOf(liked ? yellow : Color.TRANSPARENT));
+            binding.btnLike.setStrokeColor(ColorStateList.valueOf(liked ? yellow : context.getColor(R.color.line)));
+            binding.btnLike.setTextColor(context.getColor(liked ? R.color.onPrimary : R.color.text2));
+            binding.btnLike.setOnClickListener(v -> listener.onLikeClick(question));
         }
     }
 }

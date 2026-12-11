@@ -17,7 +17,8 @@ import com.gyaut.app.common.FirestorePaths;
 import com.gyaut.app.common.IntentKeys;
 import com.gyaut.app.common.WindowInsetsHelper;
 import com.gyaut.app.databinding.ActivityClassBinding;
-import com.gyaut.app.question.Question_StudentActivity;
+import com.gyaut.app.question.QuestionListActivity;
+import com.gyaut.app.question.QuestionWriteSheet;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.Timestamp;
@@ -67,17 +68,12 @@ public class ClassActivity extends AppCompatActivity {
 
         loadClassInfo();
 
-        // 익명 질문 작성 -> 질문 쓰는 화면
-        binding.btnWrite.setOnClickListener(v -> {
-            Intent intent = new Intent(ClassActivity.this, Question_StudentActivity.class);
-            intent.putExtra(IntentKeys.COURSE_ID, courseId);
-            intent.putExtra(IntentKeys.SESSION_ID, sessionId);
-            startActivity(intent);
-        });
+        // 익명 질문 작성: 수업 화면 위로 시트
+        binding.btnWrite.setOnClickListener(v -> QuestionWriteSheet.show(this, courseId, sessionId));
 
-        // 오늘의 질문 보기 -> 질문 목록
+        // 오늘의 질문 보기
         binding.btnQuestions.setOnClickListener(v -> {
-            Intent intent = new Intent(ClassActivity.this, Question_StudentActivity.class);
+            Intent intent = new Intent(ClassActivity.this, QuestionListActivity.class);
             intent.putExtra(IntentKeys.COURSE_ID, courseId);
             intent.putExtra(IntentKeys.SESSION_ID, sessionId);
             startActivity(intent);
