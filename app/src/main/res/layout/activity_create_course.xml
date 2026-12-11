@@ -42,7 +42,6 @@
             android:textColor="@color/text2"
             android:textSize="14sp" />
 
-        <!-- 과목명 + 분반 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -84,23 +83,46 @@
             </com.google.android.material.textfield.TextInputLayout>
         </LinearLayout>
 
-        <!-- 학기 -->
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/inputSemester"
-            style="@style/Widget.Gyaut.TextInput"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:hint="학기">
+            android:orientation="horizontal">
 
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/editSemester"
-                android:layout_width="match_parent"
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/inputYear"
+                style="@style/Widget.Gyaut.TextInput"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:inputType="text"
-                android:maxLength="20"
-                android:textColor="@color/text" />
-        </com.google.android.material.textfield.TextInputLayout>
+                android:layout_weight="1"
+                android:hint="연도">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/editYear"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="number"
+                    android:maxLength="4"
+                    android:textColor="@color/text" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/inputTerm"
+                style="@style/Widget.Gyaut.TextInput"
+                android:layout_width="96dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:hint="학기">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/editTerm"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="number"
+                    android:maxLength="1"
+                    android:textColor="@color/text" />
+            </com.google.android.material.textfield.TextInputLayout>
+        </LinearLayout>
 
         <TextView
             android:layout_width="wrap_content"
@@ -110,7 +132,6 @@
             android:textColor="@color/text2"
             android:textSize="13sp" />
 
-        <!-- 요일 선택: 여러 개 가능, 최소 하나 -->
         <com.google.android.material.button.MaterialButtonToggleGroup
             android:id="@+id/toggleDay"
             android:layout_width="match_parent"
@@ -183,7 +204,7 @@
             android:textColor="@color/text2"
             android:textSize="13sp" />
 
-        <!-- 요일마다 한 줄. 고른 요일의 줄만 보이게 함 -->
+        <!-- 고른 요일의 줄만 보임 -->
         <LinearLayout
             android:id="@+id/rowMon"
             android:layout_width="match_parent"
@@ -317,6 +338,75 @@
                 android:text="09:00"
                 app:backgroundTint="@color/surface2" />
         </LinearLayout>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="수업 길이"
+            android:textColor="@color/text2"
+            android:textSize="13sp" />
+
+        <com.google.android.material.button.MaterialButtonToggleGroup
+            android:id="@+id/toggleLength"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            app:checkedButton="@+id/btnLength75"
+            app:selectionRequired="true"
+            app:singleSelection="true">
+
+            <Button
+                android:id="@+id/btnLength75"
+                style="@style/Widget.Gyaut.Button.Toggle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:minWidth="0dp"
+                android:paddingStart="0dp"
+                android:paddingEnd="0dp"
+                android:text="75분" />
+
+            <Button
+                android:id="@+id/btnLength110"
+                style="@style/Widget.Gyaut.Button.Toggle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:minWidth="0dp"
+                android:paddingStart="0dp"
+                android:paddingEnd="0dp"
+                android:text="110분" />
+
+            <Button
+                android:id="@+id/btnLengthCustom"
+                style="@style/Widget.Gyaut.Button.Toggle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:minWidth="0dp"
+                android:paddingStart="0dp"
+                android:paddingEnd="0dp"
+                android:text="직접 입력" />
+        </com.google.android.material.button.MaterialButtonToggleGroup>
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/inputLength"
+            style="@style/Widget.Gyaut.TextInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:hint="수업 길이 (분)"
+            android:visibility="gone">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/editLength"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="number"
+                android:maxLength="3"
+                android:textColor="@color/text" />
+        </com.google.android.material.textfield.TextInputLayout>
 
         <Button
             android:id="@+id/btnCreate"

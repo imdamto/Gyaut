@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/main"
     android:layout_width="match_parent"
@@ -13,7 +14,6 @@
         android:orientation="vertical"
         android:padding="24dp">
 
-        <!-- 위쪽: 왼쪽 LIVE·주차/과목명, 오른쪽 시계 -->
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -51,14 +51,13 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="과목 이름"
+                    tools:text="과목 이름"
                     android:textColor="@color/text"
                     android:textSize="22sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <!-- 교수님이 수업하면서 볼 수 있게 시계 크게 -->
-            <!-- 현재시각 + 시계 두줄. 라벨 폭을 숫자 폭이랑 비슷하게 -->
+            <!-- 수업하면서 볼 수 있게 시계 크게 -->
             <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -78,21 +77,19 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:includeFontPadding="false"
-                    android:text="00:00"
+                    tools:text="00:00"
                     android:textColor="@color/text"
                     android:textSize="28sp"
                     android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
 
-        <!-- 구분선 -->
         <View
             android:layout_width="match_parent"
             android:layout_height="1dp"
             android:layout_marginTop="16dp"
             android:background="@color/line" />
 
-        <!-- 가운데: 갸웃 비율 -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -112,7 +109,7 @@
             android:textSize="96sp"
             android:textStyle="bold" />
 
-        <!-- 몇명 중 몇명. 숫자만 빨갛게 하려고 3개로 나눔 -->
+        <!-- 숫자만 빨갛게 하려고 셋으로 나눔 -->
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -147,7 +144,6 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- 비율 막대 -->
         <com.google.android.material.progressindicator.LinearProgressIndicator
             android:id="@+id/barPercent"
             android:layout_width="match_parent"
@@ -162,7 +158,6 @@
             app:indicatorTrackGapSize="0dp"
             app:trackStopIndicatorSize="0dp" />
 
-        <!-- 실시간 질문 제목 + 개수 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -201,7 +196,6 @@
             </com.google.android.material.card.MaterialCardView>
         </LinearLayout>
 
-        <!-- 질문 목록. 내용은 자바에서 어댑터로 채움 -->
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rvQuestions"
             android:layout_width="match_parent"
@@ -209,7 +203,6 @@
             android:layout_weight="1"
             android:layout_marginTop="12dp" />
 
-        <!-- 수업 종료 (맨 아래 고정) -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnEndClass"
             style="@style/Widget.Gyaut.Button.Outlined"

@@ -10,11 +10,11 @@ public class Question {
     public String id;
     public String authorUid;
     public String content;
-    public long createdAt;          // 올린 시간 (밀리초)
+    public long createdAt;  // 밀리초
     public long week;
     public long likeCount;
-    public List<String> likedUsers; // 나도 궁금해요를 누른 사람
-    public boolean answered;        // 교탁 모드에서 답했어요를 눌렀는지
+    public List<String> likedUsers;
+    public boolean answered;
 
     public static Question from(DocumentSnapshot doc) {
         Question q = new Question();
@@ -22,7 +22,7 @@ public class Question {
         q.authorUid = doc.getString("authorUid");
         q.content = doc.getString("content");
 
-        // 방금 올린 질문은 서버 시간이 아직 안 정해져서 예상 시간으로 받음
+        // 방금 올린 질문은 서버 시각이 아직 없어서 예상 시각으로
         Timestamp time = doc.getTimestamp("createdAt",
                 DocumentSnapshot.ServerTimestampBehavior.ESTIMATE);
         q.createdAt = time != null ? time.toDate().getTime() : System.currentTimeMillis();

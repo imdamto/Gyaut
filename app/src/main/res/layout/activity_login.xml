@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 키보드가 올라와도 아래 내용을 스크롤해서 볼 수 있게 ScrollView로 감쌈 -->
+<!-- 키보드가 올라와도 스크롤되게 -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/main"
@@ -20,7 +20,6 @@
             android:layout_height="0dp"
             android:layout_weight="1" />
 
-        <!-- 로고 -->
         <ImageView
             android:layout_width="120dp"
             android:layout_height="120dp"
@@ -44,7 +43,6 @@
             android:textColor="@color/text2"
             android:textSize="14sp" />
 
-        <!-- 이메일 입력창 -->
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/inputEmail"
             style="@style/Widget.Gyaut.TextInput"
@@ -61,7 +59,6 @@
                 android:textColor="@color/text" />
         </com.google.android.material.textfield.TextInputLayout>
 
-        <!-- 비밀번호 입력창 (오른쪽 눈 아이콘으로 보기/숨기기) -->
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/inputPassword"
             style="@style/Widget.Gyaut.TextInput"
@@ -80,7 +77,6 @@
                 android:textColor="@color/text" />
         </com.google.android.material.textfield.TextInputLayout>
 
-        <!-- 로그인 버튼 -->
         <Button
             android:id="@+id/btnLogin"
             style="@style/Widget.Gyaut.Button"
@@ -89,7 +85,6 @@
             android:layout_marginTop="24dp"
             android:text="로그인" />
 
-        <!-- 또는 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -136,7 +131,6 @@
             android:layout_height="0dp"
             android:layout_weight="1" />
 
-        <!-- 회원가입으로 이동 -->
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"

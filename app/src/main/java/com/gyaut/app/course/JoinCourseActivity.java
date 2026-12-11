@@ -1,9 +1,7 @@
 package com.gyaut.app.course;
 
 import android.os.Bundle;
-import android.text.Editable;
 import android.view.View;
-import android.widget.EditText;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
@@ -15,6 +13,7 @@ import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.WriteBatch;
 import com.gyaut.app.common.FirestorePaths;
+import com.gyaut.app.common.Texts;
 import com.gyaut.app.common.UserRole;
 import com.gyaut.app.common.WindowInsetsHelper;
 import com.gyaut.app.databinding.ActivityJoinCourseBinding;
@@ -23,7 +22,7 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 
-// 학생: 교수님께 받은 참여 코드로 과목을 찾아 등록하는 화면
+// 학생 과목 등록 (참여 코드)
 public class JoinCourseActivity extends AppCompatActivity {
 
     private static final int CODE_LENGTH = 6;
@@ -32,7 +31,7 @@ public class JoinCourseActivity extends AppCompatActivity {
     private FirebaseFirestore db;
     private String uid;
 
-    private Course found; // 코드로 찾은 과목. 카드가 숨겨져 있으면 null
+    private Course found;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -50,10 +49,8 @@ public class JoinCourseActivity extends AppCompatActivity {
         binding.btnBack.setOnClickListener(v -> finish());
     }
 
-    // joinCode가 입력한 코드와 같은 과목 찾기
     private void findCourse() {
-        // 붙여 넣기 등으로 소문자가 들어와도 찾을 수 있게 대문자로 바꿈
-        String code = textOf(binding.editCode).trim().toUpperCase(Locale.ROOT);
+        String code = Texts.of(binding.editCode).trim().toUpperCase(Locale.ROOT);
 
         binding.inputCode.setError(null);
         showFound(null);
@@ -82,7 +79,6 @@ public class JoinCourseActivity extends AppCompatActivity {
                 });
     }
 
-    // 찾은 과목을 카드로 보여 줌. null이면 카드를 숨김
     private void showFound(Course course) {
         found = course;
         if (course == null) {
@@ -94,7 +90,6 @@ public class JoinCourseActivity extends AppCompatActivity {
         binding.cardFound.setVisibility(View.VISIBLE);
     }
 
-    // 이미 등록한 과목인지 먼저 확인
     private void tryJoin() {
         Course course = found;
         DocumentReference myCourseRef = db.collection(FirestorePaths.USERS).document(uid)
@@ -113,7 +108,7 @@ public class JoinCourseActivity extends AppCompatActivity {
                 .addOnFailureListener(e -> failJoin());
     }
 
-    // 멤버 추가, 내 과목 추가, 학생 수 +1을 한 번에 저장
+    // 멤버, 내 과목 추가, 학생 수 +1
     private void saveJoin(Course course, DocumentReference myCourseRef) {
         DocumentReference courseRef = db.collection(FirestorePaths.COURSES).document(course.id);
 
@@ -123,7 +118,7 @@ public class JoinCourseActivity extends AppCompatActivity {
 
         WriteBatch batch = db.batch();
         batch.set(courseRef.collection(FirestorePaths.MEMBERS).document(uid), member);
-        batch.set(myCourseRef, new HashMap<>()); // 문서 ID(과목 ID)만 있으면 됨
+        batch.set(myCourseRef, new HashMap<>());
         batch.update(courseRef, "studentCount", FieldValue.increment(1));
 
         batch.commit()
@@ -148,10 +143,5 @@ public class JoinCourseActivity extends AppCompatActivity {
         binding.btnJoin.setEnabled(!joining);
         binding.btnFind.setEnabled(!joining);
         binding.btnJoin.setText(joining ? "등록하는 중..." : "등록하기");
-    }
-
-    private String textOf(EditText editText) {
-        Editable text = editText.getText();
-        return text == null ? "" : text.toString();
     }
 }

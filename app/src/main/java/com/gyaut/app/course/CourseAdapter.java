@@ -12,18 +12,16 @@ import com.gyaut.app.databinding.ItemCourseBinding;
 import java.util.ArrayList;
 import java.util.List;
 
-// 과목 목록(RecyclerView)에 과목 카드를 채워 넣는 어댑터
 public class CourseAdapter extends RecyclerView.Adapter<CourseAdapter.CourseViewHolder> {
 
     private final List<Course> courses = new ArrayList<>();
 
-    // 카드를 눌렀을 때 화면(Activity)에 알려 주는 통로
     public interface OnCourseClickListener {
         void onCourseClick(Course course);
     }
 
     private final OnCourseClickListener listener;
-    private boolean showSection; // 교수만 분반까지 보여 줌 (학생은 자기 분반만 들으니까 과목명만)
+    private boolean showSection;  // 교수만 분반까지
 
     public CourseAdapter(OnCourseClickListener listener) {
         this.listener = listener;
@@ -34,7 +32,6 @@ public class CourseAdapter extends RecyclerView.Adapter<CourseAdapter.CourseView
         notifyDataSetChanged();
     }
 
-    // 목록을 새 내용으로 통째로 바꿈
     public void setCourses(List<Course> newCourses) {
         courses.clear();
         courses.addAll(newCourses);
@@ -61,7 +58,6 @@ public class CourseAdapter extends RecyclerView.Adapter<CourseAdapter.CourseView
         return courses.size();
     }
 
-    // 카드 한 칸
     static class CourseViewHolder extends RecyclerView.ViewHolder {
         private final ItemCourseBinding binding;
 

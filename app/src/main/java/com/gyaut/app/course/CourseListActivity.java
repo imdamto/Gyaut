@@ -31,16 +31,14 @@ import com.gyaut.app.realtime.ClassActivity;
 import com.gyaut.app.question.QuestionListActivity;
 
 import java.util.ArrayList;
-import java.util.Calendar;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-// 내 과목 화면. 학생과 교수가 같이 쓰고, 역할에 따라 + 버튼이 여는 화면이 달라짐
+// 내 과목 화면 (학생, 교수 같이 씀)
 public class CourseListActivity extends AppCompatActivity {
 
     private ActivityCourseListBinding binding;
@@ -48,12 +46,12 @@ public class CourseListActivity extends AppCompatActivity {
     private FirebaseFirestore db;
     private CourseAdapter adapter;
     private SessionStarter sessionStarter;
-    private boolean professor; // 카드를 눌렀을 때 어디로 갈지 정할 때 씀
+    private boolean professor;
 
-    // 실시간 구독. 화면이 안 보이게 되면 remove()로 끊어야 함
-    private ListenerRegistration myCoursesListener;                                    // 내 과목 ID 목록
-    private final Map<String, ListenerRegistration> courseListeners = new HashMap<>(); // 과목 ID → 그 과목 문서 구독
-    private final Map<String, Course> courses = new HashMap<>();                       // 과목 ID → 최신 과목 정보
+    // 실시간 구독 (onStop에서 끊음)
+    private ListenerRegistration myCoursesListener;
+    private final Map<String, ListenerRegistration> courseListeners = new HashMap<>();
+    private final Map<String, Course> courses = new HashMap<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -71,7 +69,7 @@ public class CourseListActivity extends AppCompatActivity {
         binding.listCourses.setAdapter(adapter);
 
         binding.btnMore.setOnClickListener(v -> showMenu());
-        binding.btnAdd.setEnabled(false); // 역할을 알기 전에는 눌리지 않게
+        binding.btnAdd.setEnabled(false);
 
         loadUser(auth.getCurrentUser());
     }
@@ -88,7 +86,6 @@ public class CourseListActivity extends AppCompatActivity {
         stopListening();
     }
 
-    // users/{uid}에서 이름과 역할 읽기
     private void loadUser(FirebaseUser user) {
         db.collection(FirestorePaths.USERS).document(user.getUid())
                 .get()
@@ -103,7 +100,7 @@ public class CourseListActivity extends AppCompatActivity {
                 });
     }
 
-    // 역할에 맞게 이름 표시, + 버튼이 열 화면, 빈 목록 안내, 분반 표시, 다음 수업 카드 버튼 정하기
+    // 역할에 따라 + 버튼, 빈 목록 문구, 분반 표시, 다음 수업 카드가 달라짐
     private void showUser(String name, boolean professor) {
         this.professor = professor;
         binding.tvUser.setText(name + " · " + (professor ? "교수" : "학생"));
@@ -118,15 +115,14 @@ public class CourseListActivity extends AppCompatActivity {
                 : "아직 등록한 과목이 없어요\n오른쪽 위 + 로 교수님께 받은 코드를 입력해 보세요");
 
         adapter.setShowSection(professor);
-        showNextClass(); // 역할을 알게 됐으니 카드 버튼을 다시 정함
+        showNextClass();
     }
 
-    // 교수는 분반까지(여러 분반을 가르칠 수 있으니까), 학생은 과목명만
+    // 교수는 분반까지, 학생은 과목명만
     private String courseTitle(Course course) {
         return professor ? course.titleText() : course.name;
     }
 
-    // ⋮ 메뉴. 지금은 로그아웃 하나
     private void showMenu() {
         PopupMenu menu = new PopupMenu(this, binding.btnMore);
         menu.getMenu().add("로그아웃");
@@ -137,7 +133,7 @@ public class CourseListActivity extends AppCompatActivity {
         menu.show();
     }
 
-    // 과목 카드를 눌렀을 때. 교수는 과목 상세 화면, 학생은 과목 정보 바텀시트
+    // 교수는 과목 상세, 학생은 바텀시트
     private void openCourse(Course course) {
         if (professor) {
             Intent intent = new Intent(this, CourseDetailActivity.class);
@@ -148,7 +144,6 @@ public class CourseListActivity extends AppCompatActivity {
         }
     }
 
-    // 학생: 아래에서 과목 정보가 올라옴. 수업 중이면 바로 입장, ⋮에서 수강 취소
     private void showCourseSheet(Course course) {
         BottomSheetDialog sheet = new BottomSheetDialog(this);
         SheetCourseBinding sheetBinding = SheetCourseBinding.inflate(getLayoutInflater());
@@ -167,13 +162,12 @@ public class CourseListActivity extends AppCompatActivity {
         } else {
             long start = course.nextStartMillis(System.currentTimeMillis());
             if (start == Long.MAX_VALUE) {
-                sheetBinding.tvSheetNext.setVisibility(View.GONE); // 시간표가 없는 과목
+                sheetBinding.tvSheetNext.setVisibility(View.GONE);
             } else {
-                sheetBinding.tvSheetNext.setText("다음 수업 · " + whenText(start));
+                sheetBinding.tvSheetNext.setText("다음 수업 · " + Course.whenText(start));
             }
         }
 
-        // 지난 질문 (수업 id 없이 열면 지난 질문 전체)
         sheetBinding.btnSheetQuestions.setOnClickListener(v -> {
             sheet.dismiss();
             Intent intent = new Intent(this, QuestionListActivity.class);
@@ -181,7 +175,7 @@ public class CourseListActivity extends AppCompatActivity {
             startActivity(intent);
         });
 
-        // ⋮ 메뉴. 거의 안 쓰는 수강 취소는 여기 안에
+        // 수강 취소는 거의 안 써서 ⋮ 안에
         sheetBinding.btnSheetMore.setOnClickListener(v -> {
             PopupMenu menu = new PopupMenu(this, sheetBinding.btnSheetMore);
             menu.getMenu().add("수강 취소");
@@ -196,7 +190,6 @@ public class CourseListActivity extends AppCompatActivity {
         sheet.show();
     }
 
-    // 학생: 진행 중인 수업 화면으로
     private void enterClass(Course course) {
         Intent intent = new Intent(this, ClassActivity.class);
         intent.putExtra(IntentKeys.COURSE_ID, course.id);
@@ -204,7 +197,6 @@ public class CourseListActivity extends AppCompatActivity {
         startActivity(intent);
     }
 
-    // 수강 취소 확인 창. 취소하면 시트도 닫음
     private void confirmLeave(Course course, BottomSheetDialog sheet) {
         new MaterialAlertDialogBuilder(this)
                 .setMessage(course.name + " 수강을 취소할까요?")
@@ -216,7 +208,7 @@ public class CourseListActivity extends AppCompatActivity {
                 .show();
     }
 
-    // 등록의 반대: 내 멤버 문서, 내 과목 목록 문서를 지우고 학생 수 -1
+    // 내 멤버, 내 과목 문서 삭제, 학생 수 -1
     private void leaveCourse(Course course) {
         String uid = auth.getCurrentUser().getUid();
         DocumentReference courseRef = db.collection(FirestorePaths.COURSES).document(course.id);
@@ -234,7 +226,7 @@ public class CourseListActivity extends AppCompatActivity {
                         Toast.makeText(this, "수강을 취소하지 못했어요. 다시 시도해 주세요", Toast.LENGTH_LONG).show());
     }
 
-    // users/{uid}/myCourses를 실시간으로 지켜봄 → 과목을 개설·등록·삭제·수강 취소하면 목록에 바로 반영
+    // 내 과목 목록 (문서 ID가 과목 ID)
     private void listenMyCourses() {
         myCoursesListener = db.collection(FirestorePaths.USERS).document(auth.getCurrentUser().getUid())
                 .collection(FirestorePaths.MY_COURSES)
@@ -243,7 +235,6 @@ public class CourseListActivity extends AppCompatActivity {
                         Toast.makeText(this, "과목 목록을 불러오지 못했어요", Toast.LENGTH_SHORT).show();
                         return;
                     }
-                    // 문서 ID가 곧 과목 ID. 처음 보는 과목만 구독 시작
                     Set<String> ids = new HashSet<>();
                     for (DocumentSnapshot doc : snapshot.getDocuments()) {
                         String courseId = doc.getId();
@@ -253,7 +244,7 @@ public class CourseListActivity extends AppCompatActivity {
                         }
                     }
 
-                    // 내 과목 목록에서 빠진 과목은 구독을 끊고 화면에서도 지움
+                    // 목록에서 빠진 과목은 구독을 끊고 지움
                     List<String> removed = new ArrayList<>();
                     for (String courseId : courseListeners.keySet()) {
                         if (!ids.contains(courseId)) {
@@ -269,7 +260,6 @@ public class CourseListActivity extends AppCompatActivity {
                 });
     }
 
-    // courses/{courseId} 문서 하나를 실시간으로 지켜봄 (학생 수, 수업 진행 여부가 바뀌면 바로 반영)
     private ListenerRegistration listenCourse(String courseId) {
         return db.collection(FirestorePaths.COURSES).document(courseId)
                 .addSnapshotListener((doc, error) -> {
@@ -277,14 +267,14 @@ public class CourseListActivity extends AppCompatActivity {
                         return;
                     }
                     if (!doc.exists()) {
-                        courses.remove(courseId); // 교수가 과목을 삭제함 → 카드에서 지움
+                        courses.remove(courseId);  // 교수가 과목을 삭제함
                         showCourses();
                         return;
                     }
                     Course updated = Course.from(doc);
-                    Course before = courses.put(courseId, updated); // put은 그 자리에 있던 이전 값을 돌려줌
+                    Course before = courses.put(courseId, updated);
 
-                    // 보고 있는 동안 "수업 중 아님 → 수업 중"으로 바뀌었으면 학생에게 알림
+                    // 보고 있는 동안 수업이 시작되면 학생에게 알림
                     boolean started = before != null
                             && before.liveSessionId == null
                             && updated.liveSessionId != null;
@@ -295,23 +285,22 @@ public class CourseListActivity extends AppCompatActivity {
                 });
     }
 
-    // 학생: 화면 아래에 "OO 수업이 시작됐어요 [입장]"
     private void notifyStarted(Course course) {
         Snackbar.make(binding.getRoot(), course.name + " 수업이 시작됐어요", Snackbar.LENGTH_LONG)
                 .setAction("입장", v -> enterClass(course))
                 .show();
     }
 
-    // 지금까지 받은 과목들을 이름순으로 정렬해서 표시
     private void showCourses() {
         List<Course> list = new ArrayList<>(courses.values());
-        Collections.sort(list, (a, b) -> a.name.compareTo(b.name));
+        Collections.sort(list, (a, b) -> String.valueOf(a.name).compareTo(String.valueOf(b.name)));
         adapter.setCourses(list);
-        binding.textEmpty.setVisibility(list.isEmpty() ? View.VISIBLE : View.GONE);
+        // 과목 문서를 받기 전에 빈 목록 문구가 잠깐 보이지 않게
+        binding.textEmpty.setVisibility(courseListeners.isEmpty() ? View.VISIBLE : View.GONE);
         showNextClass();
     }
 
-    // 다음 수업 카드: 수업 중인 과목이 있으면 그 과목, 없으면 시작 시간이 가장 가까운 과목
+    // 다음 수업 카드: 수업 중인 과목, 없으면 가장 가까운 수업
     private void showNextClass() {
         long now = System.currentTimeMillis();
         Course live = null;
@@ -349,38 +338,18 @@ public class CourseListActivity extends AppCompatActivity {
             int primaryColor = getColor(R.color.primary);
             binding.cardNext.setStrokeColor(primaryColor);
             binding.tvNextLabel.setTextColor(primaryColor);
-            binding.tvNextLabel.setText("다음 수업 · " + whenText(nextStart));
+            binding.tvNextLabel.setText("다음 수업 · " + Course.whenText(nextStart));
             binding.tvNextName.setText(courseTitle(nextCourse));
             binding.btnNext.setVisibility(professor ? View.VISIBLE : View.GONE);
             binding.btnNext.setText("수업 시작");
             binding.btnNext.setOnClickListener(v -> sessionStarter.start(nextCourse.id));
         } else {
-            binding.cardNext.setVisibility(View.GONE); // 시간표가 있는 과목이 없음
+            binding.cardNext.setVisibility(View.GONE);
             return;
         }
         binding.cardNext.setVisibility(View.VISIBLE);
     }
 
-    // 시작 시각을 "오늘 13:00", "내일 09:00", "수 10:30"처럼
-    private String whenText(long startMillis) {
-        Calendar now = Calendar.getInstance();
-        Calendar start = Calendar.getInstance();
-        start.setTimeInMillis(startMillis);
-
-        int days = start.get(Calendar.DAY_OF_YEAR) - now.get(Calendar.DAY_OF_YEAR);
-        String day;
-        if (days == 0) {
-            day = "오늘";
-        } else if (days == 1) {
-            day = "내일";
-        } else {
-            day = String.valueOf("일월화수목금토".charAt(start.get(Calendar.DAY_OF_WEEK) - 1));
-        }
-        return String.format(Locale.KOREA, "%s %02d:%02d",
-                day, start.get(Calendar.HOUR_OF_DAY), start.get(Calendar.MINUTE));
-    }
-
-    // 실시간 구독을 모두 끊기
     private void stopListening() {
         if (myCoursesListener != null) {
             myCoursesListener.remove();
@@ -401,9 +370,8 @@ public class CourseListActivity extends AppCompatActivity {
                 .show();
     }
 
-    // 로그아웃하고 로그인 화면으로. 지금까지 열린 화면은 모두 닫음
     private void logout() {
-        stopListening(); // 로그아웃 뒤에 구독이 남아 있으면 권한 오류가 남
+        stopListening();  // 구독이 남아 있으면 권한 오류
         auth.signOut();
         Intent intent = new Intent(this, LoginActivity.class);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);

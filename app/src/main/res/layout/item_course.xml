@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 과목 목록 한 칸 -->
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     style="@style/Widget.Gyaut.Card"
@@ -30,7 +29,6 @@
                 android:textStyle="bold"
                 tools:text="사용자인터페이스 (01분반)" />
 
-            <!-- 수업 중일 때만 보임 -->
             <TextView
                 android:id="@+id/tvLive"
                 android:layout_width="wrap_content"

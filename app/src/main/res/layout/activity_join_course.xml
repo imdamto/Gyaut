@@ -39,7 +39,6 @@
             android:textColor="@color/text2"
             android:textSize="14sp" />
 
-        <!-- 참여 코드 -->
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/inputCode"
             style="@style/Widget.Gyaut.TextInput"
@@ -68,7 +67,6 @@
             android:layout_marginTop="16dp"
             android:text="과목 찾기" />
 
-        <!-- 코드로 찾은 과목. 찾기 전에는 숨김 -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/cardFound"
             style="@style/Widget.Gyaut.Card"

@@ -15,18 +15,19 @@ import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.Source;
+import com.gyaut.app.common.QuestionStatus;
 import com.gyaut.app.common.FirestorePaths;
 import com.gyaut.app.databinding.SheetQuestionWriteBinding;
 
 import java.util.HashMap;
 import java.util.Map;
 
-// 질문 작성 바텀시트. 수업 화면과 오늘의 질문 화면에서 같이 씀
+// 질문 작성 시트 (수업 화면, 오늘의 질문 화면)
 public final class QuestionWriteSheet {
 
     private static final int MIN_LENGTH = 5;
 
-    // 경고 횟수부터 확인. 2회면 시트 대신 안내만, 1회면 시트에 경고 문구
+    // 경고 2회면 시트 대신 안내만
     public static void show(AppCompatActivity activity, String courseId, String sessionId) {
         String uid = FirebaseAuth.getInstance().getUid();
         if (uid == null) {
@@ -74,7 +75,6 @@ public final class QuestionWriteSheet {
         });
 
         sheet.setContentView(binding.getRoot());
-        // 키보드가 올라와도 입력칸과 버튼이 보이게 처음부터 다 펼침
         sheet.getBehavior().setState(BottomSheetBehavior.STATE_EXPANDED);
         sheet.getBehavior().setSkipCollapsed(true);
         Window window = sheet.getWindow();
@@ -86,7 +86,7 @@ public final class QuestionWriteSheet {
         sheet.show();
     }
 
-    // 주차는 수업 문서에서 읽어서 같이 저장 (지난 질문에서 주차로 보여 줌)
+    // 지난 질문에 주차를 보여 주려고 같이 저장
     private static void save(AppCompatActivity activity, DocumentReference course, String sessionId,
                              String uid, String content, BottomSheetDialog sheet,
                              SheetQuestionWriteBinding binding) {
@@ -101,7 +101,7 @@ public final class QuestionWriteSheet {
                     question.put("sessionId", sessionId);
                     question.put("week", week != null ? week : 0);
                     question.put("likeCount", 0);
-                    question.put("status", "visible");
+                    question.put("status", QuestionStatus.VISIBLE);
 
                     course.collection(FirestorePaths.QUESTIONS).add(question)
                             .addOnSuccessListener(ref -> {

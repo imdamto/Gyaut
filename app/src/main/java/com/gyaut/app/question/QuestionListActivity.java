@@ -16,6 +16,7 @@ import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.ListenerRegistration;
 import com.google.firebase.firestore.Query;
+import com.gyaut.app.common.QuestionStatus;
 import com.gyaut.app.R;
 import com.gyaut.app.common.FirestorePaths;
 import com.gyaut.app.common.IntentKeys;
@@ -25,7 +26,7 @@ import com.gyaut.app.databinding.ActivityQuestionListBinding;
 import java.util.ArrayList;
 import java.util.List;
 
-// 질문 목록. SESSION_ID가 있으면 그 수업의 오늘의 질문, 없으면 첫 수업부터 지난 질문 전부
+// SESSION_ID가 있으면 오늘의 질문, 없으면 지난 질문 전체
 public class QuestionListActivity extends AppCompatActivity {
 
     private ActivityQuestionListBinding binding;
@@ -37,7 +38,7 @@ public class QuestionListActivity extends AppCompatActivity {
     private String uid;
 
     private final List<Question> allQuestions = new ArrayList<>();
-    private final List<Question> shownQuestions = new ArrayList<>();
+    private final List<Object> rows = new ArrayList<>();
     private QuestionAdapter adapter;
 
     @Override
@@ -59,17 +60,19 @@ public class QuestionListActivity extends AppCompatActivity {
             return;
         }
 
-        adapter = new QuestionAdapter(shownQuestions, uid, sessionId == null, readOnly,
+        adapter = new QuestionAdapter(rows, uid, sessionId == null, readOnly,
                 question -> toggleLike(question));
         binding.rvQuestions.setAdapter(adapter);
 
         binding.tvSubtitle.setText(sessionId != null ? "오늘의 질문" : "지난 질문");
 
-        // 교수는 내가 쓴 질문이 없으니 내 질문 탭 숨김
-        if (readOnly) {
-            binding.btnSortMine.setVisibility(View.GONE);
+        // 최신순은 오늘의 질문에만, 교수는 공감순 하나라 탭을 숨김
+        if (sessionId == null) {
+            binding.btnSortRecent.setVisibility(View.GONE);
         }
-        // 수업 중인 학생만 여기서도 질문을 쓸 수 있음
+        if (readOnly) {
+            binding.toggleSort.setVisibility(View.GONE);
+        }
         if (sessionId != null && !readOnly) {
             binding.btnWrite.setVisibility(View.VISIBLE);
             binding.btnWrite.setOnClickListener(v -> QuestionWriteSheet.show(this, courseId, sessionId));
@@ -81,7 +84,6 @@ public class QuestionListActivity extends AppCompatActivity {
             }
         });
 
-        // 글자를 입력할 때마다 다시 거름
         binding.editSearch.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
@@ -116,11 +118,10 @@ public class QuestionListActivity extends AppCompatActivity {
         }
     }
 
-    // 숨기지 않은 질문만. 정렬과 검색은 받은 뒤 화면에서
     private void listenQuestions() {
         Query query = db.collection(FirestorePaths.COURSES).document(courseId)
                 .collection(FirestorePaths.QUESTIONS)
-                .whereEqualTo("status", "visible");
+                .whereEqualTo("status", QuestionStatus.VISIBLE);
         if (sessionId != null) {
             query = query.whereEqualTo("sessionId", sessionId);
         }
@@ -138,12 +139,13 @@ public class QuestionListActivity extends AppCompatActivity {
         });
     }
 
-    // 선택한 탭과 검색어에 맞춰 목록을 다시 만듦
+    // 탭과 검색어로 거르고 정렬, 지난 질문은 최근 주차부터 주차별로
     private void showQuestions() {
         String keyword = binding.editSearch.getText().toString().trim();
         int tab = binding.toggleSort.getCheckedButtonId();
+        boolean past = sessionId == null;
 
-        shownQuestions.clear();
+        List<Question> shownQuestions = new ArrayList<>();
         for (Question q : allQuestions) {
             if (tab == R.id.btnSortMine && !q.isMine(uid)) {
                 continue;
@@ -156,12 +158,23 @@ public class QuestionListActivity extends AppCompatActivity {
 
         boolean byLikes = tab == R.id.btnSortLikes;
         shownQuestions.sort((a, b) -> {
-            // 공감순: 공감 많은 순, 같으면 최신순 / 나머지: 최신순
+            if (past && a.week != b.week) {
+                return Long.compare(b.week, a.week);
+            }
             if (byLikes && a.likeCount != b.likeCount) {
                 return Long.compare(b.likeCount, a.likeCount);
             }
             return Long.compare(b.createdAt, a.createdAt);
         });
+
+        rows.clear();
+        for (int i = 0; i < shownQuestions.size(); i++) {
+            Question q = shownQuestions.get(i);
+            if (past && (i == 0 || shownQuestions.get(i - 1).week != q.week)) {
+                rows.add(q.week);
+            }
+            rows.add(q);
+        }
 
         adapter.setRanked(byLikes);
         adapter.notifyDataSetChanged();
@@ -175,7 +188,7 @@ public class QuestionListActivity extends AppCompatActivity {
         }
     }
 
-    // 나도 궁금해요. 누른 사람 목록과 공감 수를 같이 바꿔서 동시에 눌러도 숫자가 맞게
+    // 나도 궁금해요 (누른 사람 목록과 공감 수를 같이 바꿈)
     private void toggleLike(Question question) {
         if (uid == null) {
             return;
