@@ -1,5 +1,7 @@
 package com.gyaut.app.realtime;
-
+import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
+import com.gyaut.app.R;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -51,6 +53,8 @@ public class PodiumActivity extends AppCompatActivity {
     // 갸웃 비율이 이 % 이상이 되면 진동
     private static final int ALERT_PERCENT = 30;
     private boolean alerted = false;
+    private SharedPreferences prefs;
+    private boolean vibrateOn;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -100,7 +104,13 @@ public class PodiumActivity extends AppCompatActivity {
         binding.btnBack.setOnClickListener(v -> finish());
 
         binding.btnEndClass.setOnClickListener(v -> confirmEndClass());
+
+        prefs = getSharedPreferences("podium", MODE_PRIVATE);
+        vibrateOn = prefs.getBoolean("vibrateOn", true);
+        showVibrateButton();
+        binding.btnVibrate.setOnClickListener(v -> toggleVibrate());
     }
+
 
     // 질문 작성자에게 경고 (질문 하나에 한 번, 최대 2회)
     private void giveWarning(PodiumQuestion question) {
@@ -340,11 +350,30 @@ public class PodiumActivity extends AppCompatActivity {
     }
 
     private void vibrate() {
+        if (!vibrateOn) {
+            return;
+        }
         Vibrator vibrator = (Vibrator) getSystemService(VIBRATOR_SERVICE);
         if (vibrator == null || !vibrator.hasVibrator()) {
             return;
         }
         vibrator.vibrate(VibrationEffect.createOneShot(500, VibrationEffect.DEFAULT_AMPLITUDE));
+    }
+
+    private void toggleVibrate() {
+        vibrateOn = !vibrateOn;
+        SharedPreferences.Editor editor = prefs.edit();
+        editor.putBoolean("vibrateOn", vibrateOn);
+        editor.apply();
+        showVibrateButton();
+        Toast.makeText(this, vibrateOn ? "진동 알림을 켰어요" : "진동 알림을 껐어요", Toast.LENGTH_SHORT).show();
+    }
+
+    private void showVibrateButton() {
+        int color = getColor(vibrateOn ? R.color.primary : R.color.text2);
+        binding.btnVibrate.setText(vibrateOn ? "진동 ON" : "진동 OFF");
+        binding.btnVibrate.setTextColor(color);
+        binding.btnVibrate.setStrokeColor(ColorStateList.valueOf(color));
     }
 
     @Override
