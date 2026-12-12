@@ -23,6 +23,7 @@ import com.google.firebase.firestore.WriteBatch;
 import com.gyaut.app.R;
 import com.gyaut.app.common.FirestorePaths;
 import com.gyaut.app.common.IntentKeys;
+import com.gyaut.app.common.QuestionStatus;
 import com.gyaut.app.common.Texts;
 import com.gyaut.app.common.UserRole;
 import com.gyaut.app.common.WindowInsetsHelper;
@@ -158,7 +159,7 @@ public class CreateCourseActivity extends AppCompatActivity {
                 .setNeutralButton("가져오지 않음", (dialog, which) -> {
                     previousCourseId = null;
                     previousLabel = null;
-                    binding.btnPrevious.setText("가져오지 않음");
+                    binding.btnPrevious.setText("가져오기");
                 })
                 .show();
     }
@@ -304,6 +305,9 @@ public class CreateCourseActivity extends AppCompatActivity {
         course.put("semester", semester);
         course.put("schedule", schedule);
         course.put("studentCount", 0);
+        if (previousCourseId != null) {
+            course.put("previousLabel", previousLabel);
+        }
 
         setLoading(true);
         findUnusedCode(course);
@@ -368,8 +372,43 @@ public class CreateCourseActivity extends AppCompatActivity {
                 .collection(FirestorePaths.MY_COURSES).document(courseRef.getId()), new HashMap<>());
 
         batch.commit()
-                .addOnSuccessListener(unused -> showCode(code))
+                .addOnSuccessListener(unused -> {
+                    if (previousCourseId != null) {
+                        copyQuestions(courseRef, code);
+                    } else {
+                        showCode(code);
+                    }
+                })
                 .addOnFailureListener(e -> fail());
+    }
+
+
+    private void copyQuestions(DocumentReference courseRef, String code) {
+        db.collection(FirestorePaths.COURSES).document(previousCourseId)
+                .collection(FirestorePaths.QUESTIONS)
+                .whereEqualTo("status", QuestionStatus.VISIBLE)
+                .get()
+                .addOnSuccessListener(snapshot -> {
+                    WriteBatch batch = db.batch();
+                    for (DocumentSnapshot doc : snapshot.getDocuments()) {
+                        Map<String, Object> question = new HashMap<>();
+                        question.put("content", doc.getString("content"));
+                        question.put("week", doc.get("week"));
+                        question.put("likeCount", doc.get("likeCount"));
+                        question.put("answered", Boolean.TRUE.equals(doc.getBoolean("answered")));
+                        question.put("createdAt", doc.get("createdAt"));
+                        batch.set(courseRef.collection(FirestorePaths.ARCHIVE).document(doc.getId()), question);
+                    }
+                    batch.commit()
+                            .addOnSuccessListener(unused -> showCode(code))
+                            .addOnFailureListener(e -> copyFail(code));
+                })
+                .addOnFailureListener(e -> copyFail(code));
+    }
+
+    private void copyFail(String code) {
+        Toast.makeText(this, "지난 학기 질문을 가져오지 못했어요", Toast.LENGTH_SHORT).show();
+        showCode(code);
     }
 
     private void showCode(String code) {

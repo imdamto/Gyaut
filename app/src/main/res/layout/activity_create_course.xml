@@ -429,7 +429,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:text="가져오지 않음" />
+                android:text="가져오기" />
         </LinearLayout>
         <Button
             android:id="@+id/btnCreate"
