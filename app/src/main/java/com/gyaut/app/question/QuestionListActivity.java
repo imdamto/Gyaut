@@ -1,6 +1,7 @@
 package com.gyaut.app.question;
 
 import android.os.Bundle;
+import android.content.Intent;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.View;
@@ -44,6 +45,7 @@ public class QuestionListActivity extends AppCompatActivity {
     private String sessionId;
     private String uid;
     private boolean readOnly;
+    private boolean archive;
 
     private final List<Question> allQuestions = new ArrayList<>();
     private final List<Object> rows = new ArrayList<>();
@@ -63,6 +65,10 @@ public class QuestionListActivity extends AppCompatActivity {
         courseId = getIntent().getStringExtra(IntentKeys.COURSE_ID);
         sessionId = getIntent().getStringExtra(IntentKeys.SESSION_ID);
         readOnly = getIntent().getBooleanExtra(IntentKeys.READ_ONLY, false);
+        archive = getIntent().getBooleanExtra(IntentKeys.ARCHIVE, false);
+        if (archive) {
+            readOnly = true;
+        }
 
         if (courseId == null) {
             finish();
@@ -73,7 +79,8 @@ public class QuestionListActivity extends AppCompatActivity {
                 question -> toggleLike(question), question -> editMemo(question));
         binding.rvQuestions.setAdapter(adapter);
 
-        binding.tvSubtitle.setText(sessionId != null ? "오늘의 질문" : "지난 질문");
+        binding.tvSubtitle.setText(archive ? "지난 학기 질문"
+                : sessionId != null ? "오늘의 질문" : "지난 질문");
 
         // 최신순은 오늘의 질문에만, 교수는 공감순 하나라 탭을 숨김
         if (sessionId == null) {
@@ -109,7 +116,26 @@ public class QuestionListActivity extends AppCompatActivity {
         binding.btnBack.setOnClickListener(v -> finish());
 
         db.collection(FirestorePaths.COURSES).document(courseId).get()
-                .addOnSuccessListener(course -> binding.tvTitle.setText(course.getString("name")));
+                .addOnSuccessListener(course -> {
+                    binding.tvTitle.setText(course.getString("name"));
+                    String previousLabel = course.getString("previousLabel");
+                    if (previousLabel == null) {
+                        return;
+                    }
+                    if (archive) {
+                        binding.tvSubtitle.setText(previousLabel + " 질문");
+                    } else if (sessionId == null) {
+                        binding.btnArchive.setVisibility(View.VISIBLE);
+                        binding.btnArchive.setOnClickListener(v -> openArchive());
+                    }
+                });
+    }
+
+    private void openArchive() {
+        Intent intent = new Intent(this, QuestionListActivity.class);
+        intent.putExtra(IntentKeys.COURSE_ID, courseId);
+        intent.putExtra(IntentKeys.ARCHIVE, true);
+        startActivity(intent);
     }
 
     @Override
@@ -135,11 +161,17 @@ public class QuestionListActivity extends AppCompatActivity {
     }
 
     private void listenQuestions() {
-        Query query = db.collection(FirestorePaths.COURSES).document(courseId)
-                .collection(FirestorePaths.QUESTIONS)
-                .whereEqualTo("status", QuestionStatus.VISIBLE);
-        if (sessionId != null) {
-            query = query.whereEqualTo("sessionId", sessionId);
+        Query query;
+        if (archive) {
+            query = db.collection(FirestorePaths.COURSES).document(courseId)
+                    .collection(FirestorePaths.ARCHIVE);
+        } else {
+            query = db.collection(FirestorePaths.COURSES).document(courseId)
+                    .collection(FirestorePaths.QUESTIONS)
+                    .whereEqualTo("status", QuestionStatus.VISIBLE);
+            if (sessionId != null) {
+                query = query.whereEqualTo("sessionId", sessionId);
+            }
         }
 
         questionListener = query.addSnapshotListener((value, error) -> {

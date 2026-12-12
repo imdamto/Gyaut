@@ -15,12 +15,15 @@ import com.google.android.material.timepicker.MaterialTimePicker;
 import com.google.android.material.timepicker.TimeFormat;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.DocumentReference;
+import com.google.firebase.firestore.DocumentSnapshot;
+import com.google.firebase.firestore.FieldPath;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.WriteBatch;
 import com.gyaut.app.R;
 import com.gyaut.app.common.FirestorePaths;
 import com.gyaut.app.common.IntentKeys;
+import com.gyaut.app.common.QuestionStatus;
 import com.gyaut.app.common.Texts;
 import com.gyaut.app.common.UserRole;
 import com.gyaut.app.common.WindowInsetsHelper;
@@ -50,7 +53,8 @@ public class CreateCourseActivity extends AppCompatActivity {
     private View[] timeRows;
     private Button[] timeButtons;
     private final int[] starts = {540, 540, 540, 540, 540};  // 시작 시각 (분, 540 = 09:00)
-
+    private String previousCourseId;
+    private String previousLabel;
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -95,6 +99,8 @@ public class CreateCourseActivity extends AppCompatActivity {
             loadCourse();
         } else {
             showDefaultSemester();
+            binding.layoutPrevious.setVisibility(View.VISIBLE);
+            binding.btnPrevious.setOnClickListener(v -> pickPrevious());
         }
 
         binding.btnCreate.setOnClickListener(v -> tryCreate());
@@ -113,6 +119,50 @@ public class CreateCourseActivity extends AppCompatActivity {
         binding.editTerm.setText(month >= 3 && month <= 8 ? "1" : "2");
     }
 
+    private void pickPrevious() {
+        db.collection(FirestorePaths.USERS).document(uid)
+                .collection(FirestorePaths.MY_COURSES)
+                .get()
+                .addOnSuccessListener(myCourses -> {
+                    List<String> ids = new ArrayList<>();
+                    for (DocumentSnapshot doc : myCourses.getDocuments()) {
+                        ids.add(doc.getId());
+                    }
+                    if (ids.isEmpty()) {
+                        Toast.makeText(this, "가져올 과목이 없어요", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    db.collection(FirestorePaths.COURSES)
+                            .whereIn(FieldPath.documentId(), ids)
+                            .get()
+                            .addOnSuccessListener(courses -> showPreviousDialog(courses.getDocuments()));
+                })
+                .addOnFailureListener(e ->
+                        Toast.makeText(this, "과목 목록을 불러오지 못했어요", Toast.LENGTH_SHORT).show());
+    }
+
+    private void showPreviousDialog(List<DocumentSnapshot> courses) {
+        String[] labels = new String[courses.size()];
+        for (int i = 0; i < courses.size(); i++) {
+            DocumentSnapshot doc = courses.get(i);
+            String semester = doc.getString("semester");
+            labels[i] = (semester != null ? semester + " " : "") + doc.getString("name");
+        }
+
+        new MaterialAlertDialogBuilder(this)
+                .setTitle("어느 과목의 질문을 가져올까요?")
+                .setItems(labels, (dialog, which) -> {
+                    previousCourseId = courses.get(which).getId();
+                    previousLabel = labels[which];
+                    binding.btnPrevious.setText(previousLabel);
+                })
+                .setNeutralButton("가져오지 않음", (dialog, which) -> {
+                    previousCourseId = null;
+                    previousLabel = null;
+                    binding.btnPrevious.setText("가져오기");
+                })
+                .show();
+    }
     // "2026년 2학기"에서 숫자만 꺼내 칸에 채움
     private void showSemester(String semester) {
         if (semester == null) {
@@ -255,6 +305,9 @@ public class CreateCourseActivity extends AppCompatActivity {
         course.put("semester", semester);
         course.put("schedule", schedule);
         course.put("studentCount", 0);
+        if (previousCourseId != null) {
+            course.put("previousLabel", previousLabel);
+        }
 
         setLoading(true);
         findUnusedCode(course);
@@ -319,8 +372,43 @@ public class CreateCourseActivity extends AppCompatActivity {
                 .collection(FirestorePaths.MY_COURSES).document(courseRef.getId()), new HashMap<>());
 
         batch.commit()
-                .addOnSuccessListener(unused -> showCode(code))
+                .addOnSuccessListener(unused -> {
+                    if (previousCourseId != null) {
+                        copyQuestions(courseRef, code);
+                    } else {
+                        showCode(code);
+                    }
+                })
                 .addOnFailureListener(e -> fail());
+    }
+
+
+    private void copyQuestions(DocumentReference courseRef, String code) {
+        db.collection(FirestorePaths.COURSES).document(previousCourseId)
+                .collection(FirestorePaths.QUESTIONS)
+                .whereEqualTo("status", QuestionStatus.VISIBLE)
+                .get()
+                .addOnSuccessListener(snapshot -> {
+                    WriteBatch batch = db.batch();
+                    for (DocumentSnapshot doc : snapshot.getDocuments()) {
+                        Map<String, Object> question = new HashMap<>();
+                        question.put("content", doc.getString("content"));
+                        question.put("week", doc.get("week"));
+                        question.put("likeCount", doc.get("likeCount"));
+                        question.put("answered", Boolean.TRUE.equals(doc.getBoolean("answered")));
+                        question.put("createdAt", doc.get("createdAt"));
+                        batch.set(courseRef.collection(FirestorePaths.ARCHIVE).document(doc.getId()), question);
+                    }
+                    batch.commit()
+                            .addOnSuccessListener(unused -> showCode(code))
+                            .addOnFailureListener(e -> copyFail(code));
+                })
+                .addOnFailureListener(e -> copyFail(code));
+    }
+
+    private void copyFail(String code) {
+        Toast.makeText(this, "지난 학기 질문을 가져오지 못했어요", Toast.LENGTH_SHORT).show();
+        showCode(code);
     }
 
     private void showCode(String code) {

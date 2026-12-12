@@ -44,6 +44,17 @@
             android:textSize="14sp"
             tools:text="오늘의 질문" />
 
+        <Button
+            android:id="@+id/btnArchive"
+            style="@style/Widget.Gyaut.Button.Outlined"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="지난 학기 질문 보기"
+            android:textColor="@color/primary"
+            android:visibility="gone"
+            app:strokeColor="@color/primary" />
+
         <com.google.android.material.textfield.TextInputLayout
             style="@style/Widget.Gyaut.TextInput"
             android:layout_width="match_parent"
