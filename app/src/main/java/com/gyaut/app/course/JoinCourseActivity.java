@@ -1,6 +1,7 @@
 package com.gyaut.app.course;
 
 import android.os.Bundle;
+import android.util.Log;
 import android.view.View;
 import android.widget.Toast;
 
@@ -123,6 +124,7 @@ public class JoinCourseActivity extends AppCompatActivity {
 
         batch.commit()
                 .addOnSuccessListener(unused -> {
+                    Log.d("Gyaut", "과목 참여: " + course.titleText());
                     Toast.makeText(this, course.titleText() + " 과목을 등록했어요", Toast.LENGTH_SHORT).show();
                     finish();
                 })

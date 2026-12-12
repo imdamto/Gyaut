@@ -4,6 +4,7 @@ import android.os.Bundle;
 import android.content.Intent;
 import android.text.Editable;
 import android.text.TextWatcher;
+import android.util.Log;
 import android.view.View;
 import android.widget.Toast;
 
@@ -224,7 +225,8 @@ public class QuestionListActivity extends AppCompatActivity {
                         memo.put("content", content);
                         task = ref.set(memo);
                     }
-                    task.addOnFailureListener(e ->
+                    task.addOnSuccessListener(unused -> Log.d("Gyaut", "메모 저장: " + content))
+                            .addOnFailureListener(e ->
                             Toast.makeText(this, "메모를 저장하지 못했어요", Toast.LENGTH_SHORT).show());
                 })
                 .setNegativeButton("취소", null)
@@ -302,8 +304,10 @@ public class QuestionListActivity extends AppCompatActivity {
                         "likedUsers", FieldValue.arrayUnion(uid),
                         "likeCount", FieldValue.increment(1));
             }
-            return null;
-        }).addOnFailureListener(e ->
+            return !liked;
+        }).addOnSuccessListener(liked ->
+                Log.d("Gyaut", (liked ? "공감: " : "공감 취소: ") + question.content)
+        ).addOnFailureListener(e ->
                 Toast.makeText(this, "다시 눌러 주세요", Toast.LENGTH_SHORT).show());
     }
 }

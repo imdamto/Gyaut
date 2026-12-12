@@ -3,6 +3,7 @@ package com.gyaut.app.auth;
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.CancellationSignal;
+import android.util.Log;
 import android.util.Patterns;
 import android.widget.Toast;
 
@@ -91,7 +92,10 @@ public class LoginActivity extends AppCompatActivity {
 
         setLoading(true);
         auth.signInWithEmailAndPassword(email, password)
-                .addOnSuccessListener(result -> goCourseList())
+                .addOnSuccessListener(result -> {
+                    Log.d("Gyaut", "로그인: " + email);
+                    goCourseList();
+                })
                 .addOnFailureListener(e -> {
                     setLoading(false);
                     Toast.makeText(this, errorMessage(e), Toast.LENGTH_LONG).show();

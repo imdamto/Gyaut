@@ -5,6 +5,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
+import android.util.Log;
 import android.widget.Toast;
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
@@ -35,6 +36,7 @@ public class PodiumActivity extends AppCompatActivity {
     private Handler handler = new Handler(Looper.getMainLooper());
     private ListenerRegistration confusionListener;
     private List<Long> pressedTimes = new ArrayList<>();
+    private int lastCount = -1;
     // 비율 계산용 전체 학생 수
     private long studentCount = 0;
     private List<PodiumQuestion> questionList = new ArrayList<>();
@@ -124,9 +126,10 @@ public class PodiumActivity extends AppCompatActivity {
             transaction.update(memberRef, "warningCount", newCount);
             transaction.update(questionRef, "warned", true);
             return newCount;
-        }).addOnSuccessListener(count ->
-                Toast.makeText(this, "경고 " + count + "회", Toast.LENGTH_SHORT).show()
-        ).addOnFailureListener(e ->
+        }).addOnSuccessListener(count -> {
+            Log.d("Gyaut", "경고 " + count + "회");
+            Toast.makeText(this, "경고 " + count + "회", Toast.LENGTH_SHORT).show();
+        }).addOnFailureListener(e ->
                 Toast.makeText(this, e instanceof IllegalStateException
                         ? e.getMessage() : "경고하지 못했어요", Toast.LENGTH_SHORT).show());
     }
@@ -275,6 +278,7 @@ public class PodiumActivity extends AppCompatActivity {
         db.collection(FirestorePaths.COURSES).document(courseId)
                 .collection(FirestorePaths.QUESTIONS).document(question.id)
                 .update("answered", true)
+                .addOnSuccessListener(unused -> Log.d("Gyaut", "답변 완료: " + question.content))
                 .addOnFailureListener(e ->
                         Toast.makeText(this, "저장하지 못했어요", Toast.LENGTH_SHORT).show());
     }
@@ -292,6 +296,7 @@ public class PodiumActivity extends AppCompatActivity {
         db.collection(FirestorePaths.COURSES).document(courseId)
                 .update("liveSessionId", FieldValue.delete())
                 .addOnSuccessListener(unused -> {
+                    Log.d("Gyaut", "수업 종료");
                     Toast.makeText(this, "수업을 종료했어요", Toast.LENGTH_SHORT).show();
                     finish();
                 })
@@ -319,9 +324,15 @@ public class PodiumActivity extends AppCompatActivity {
         binding.tvConfusedCount.setText(count + "명");
         binding.barPercent.setProgress(percent);
 
+        if (count != lastCount) {
+            lastCount = count;
+            Log.d("Gyaut", "갸웃 " + count + "명 / " + studentCount + "명 (" + percent + "%)");
+        }
+
         // 기준을 넘는 순간 한 번만 울리고, 내려가면 다시 울릴 수 있게
         if (percent >= ALERT_PERCENT && !alerted) {
             alerted = true;
+            Log.d("Gyaut", "갸웃 " + ALERT_PERCENT + "% 넘음, 진동");
             vibrate();
         } else if (percent < ALERT_PERCENT) {
             alerted = false;

@@ -1,5 +1,6 @@
 package com.gyaut.app.question;
 
+import android.util.Log;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
@@ -105,6 +106,7 @@ public final class QuestionWriteSheet {
 
                     course.collection(FirestorePaths.QUESTIONS).add(question)
                             .addOnSuccessListener(ref -> {
+                                Log.d("Gyaut", "질문 등록: " + content);
                                 Toast.makeText(activity, "질문을 올렸어요", Toast.LENGTH_SHORT).show();
                                 sheet.dismiss();
                             })

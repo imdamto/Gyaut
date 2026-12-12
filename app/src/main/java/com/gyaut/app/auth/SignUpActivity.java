@@ -2,6 +2,7 @@ package com.gyaut.app.auth;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.util.Log;
 import android.util.Patterns;
 import android.widget.Toast;
 
@@ -113,7 +114,10 @@ public class SignUpActivity extends AppCompatActivity {
 
         db.collection(FirestorePaths.USERS).document(uid)
                 .set(user)
-                .addOnSuccessListener(unused -> goCourseList())
+                .addOnSuccessListener(unused -> {
+                    Log.d("Gyaut", "회원가입: " + email + " (" + role + ")");
+                    goCourseList();
+                })
                 .addOnFailureListener(e -> {
                     setLoading(false);
                     Toast.makeText(this, "정보 저장에 실패했어요. 가입하기를 다시 눌러 주세요",

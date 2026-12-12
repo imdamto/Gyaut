@@ -4,6 +4,7 @@ import android.content.Intent;
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.View;
 import android.widget.Toast;
 import android.os.CountDownTimer;
@@ -132,6 +133,7 @@ public class ClassActivity extends AppCompatActivity {
                 .collection(FirestorePaths.SESSIONS).document(sessionId)
                 .collection(FirestorePaths.CONFUSION).document(uid)
                 .set(data)
+                .addOnSuccessListener(unused -> Log.d("Gyaut", "갸웃 누름"))
                 .addOnFailureListener(e ->
                         Toast.makeText(this, "전달하지 못했어요", Toast.LENGTH_SHORT).show());
         startTimer(FirestorePaths.CONFUSION_WINDOW_MS);
@@ -174,6 +176,7 @@ public class ClassActivity extends AppCompatActivity {
                 .collection(FirestorePaths.SESSIONS).document(sessionId)
                 .collection(FirestorePaths.CONFUSION).document(uid)
                 .delete()
+                .addOnSuccessListener(unused -> Log.d("Gyaut", "갸웃 취소"))
                 .addOnFailureListener(e ->
                         Toast.makeText(this, "취소하지 못했어요", Toast.LENGTH_SHORT).show());
     }
@@ -249,6 +252,7 @@ public class ClassActivity extends AppCompatActivity {
                     }
                     String liveSessionId = doc.getString("liveSessionId");
                     if (!sessionId.equals(liveSessionId)) {
+                        Log.d("Gyaut", "수업 종료됨");
                         Toast.makeText(this, "수업이 끝났어요", Toast.LENGTH_SHORT).show();
                         finish();
                     }
