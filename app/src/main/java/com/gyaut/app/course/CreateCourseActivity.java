@@ -3,6 +3,7 @@ package com.gyaut.app.course;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.View;
 import android.widget.Button;
 import android.widget.Toast;
@@ -373,6 +374,7 @@ public class CreateCourseActivity extends AppCompatActivity {
 
         batch.commit()
                 .addOnSuccessListener(unused -> {
+                    Log.d("Gyaut", "과목 개설: " + course.get("name") + ", 참여 코드 " + code);
                     if (previousCourseId != null) {
                         copyQuestions(courseRef, code);
                     } else {
@@ -400,7 +402,10 @@ public class CreateCourseActivity extends AppCompatActivity {
                         batch.set(courseRef.collection(FirestorePaths.ARCHIVE).document(doc.getId()), question);
                     }
                     batch.commit()
-                            .addOnSuccessListener(unused -> showCode(code))
+                            .addOnSuccessListener(unused -> {
+                                Log.d("Gyaut", "지난 학기 질문 " + snapshot.size() + "개 가져옴");
+                                showCode(code);
+                            })
                             .addOnFailureListener(e -> copyFail(code));
                 })
                 .addOnFailureListener(e -> copyFail(code));

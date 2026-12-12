@@ -2,6 +2,7 @@ package com.gyaut.app.course;
 
 import android.content.Context;
 import android.content.Intent;
+import android.util.Log;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
@@ -114,6 +115,7 @@ public class SessionStarter {
         batch.commit()
                 .addOnSuccessListener(unused -> {
                     busy = false;
+                    Log.d("Gyaut", "수업 시작: " + weekText + "주차");
                     openPodium(activity, courseId, sessionRef.getId());
                 })
                 .addOnFailureListener(e -> {
