@@ -9,6 +9,7 @@ public final class FirestorePaths {
     public static final String CONFUSION = "confusion";
     public static final String QUESTIONS = "questions";
     public static final String MEMOS = "memos";
+    public static final String ARCHIVE = "archive";
 
     public static final long CONFUSION_WINDOW_MS = 3 * 60 * 1000; // 3분
 

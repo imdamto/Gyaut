@@ -408,6 +408,29 @@
                 android:textColor="@color/text" />
         </com.google.android.material.textfield.TextInputLayout>
 
+        <LinearLayout
+            android:id="@+id/layoutPrevious"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:text="지난 학기 질문 가져오기"
+                android:textColor="@color/text2"
+                android:textSize="13sp" />
+
+            <Button
+                android:id="@+id/btnPrevious"
+                style="@style/Widget.Gyaut.Button.Outlined"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="가져오지 않음" />
+        </LinearLayout>
         <Button
             android:id="@+id/btnCreate"
             style="@style/Widget.Gyaut.Button"
